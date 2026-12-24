@@ -1,9 +1,10 @@
+import { handleApi } from './api/routes';
 import { handleCallback } from './bot/callbacks';
 import { handlePrivate } from './bot/private';
 import { makeBotDeps, makeDeps } from './deps';
 import type { Env } from './env';
 import { postRef } from './pipeline/confirm';
-import { choosePhoto, processPost, retryPost, type PipelineDeps } from './pipeline/process-post';
+import { choosePhoto, processPost, retryPost, tashkentDate, type PipelineDeps } from './pipeline/process-post';
 import { sendWeeklySummary } from './summary';
 import { handleUpdate, type Job, type PostJob } from './telegram/webhook';
 
@@ -49,6 +50,18 @@ export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     if (req.method === 'POST' && url.pathname === '/telegram/webhook') return webhook(req, env, ctx);
+    if (url.pathname.startsWith('/api/')) {
+      const deps = makeDeps(env);
+      return handleApi(req, {
+        repo: deps.repo,
+        botToken: env.TELEGRAM_BOT_TOKEN,
+        ownerId: deps.ownerId,
+        channelId: deps.channelId,
+        rate: deps.rate,
+        today: () => tashkentDate(new Date()),
+        devFakeUser: env.DEV_FAKE_USER === '1',
+      });
+    }
     return env.ASSETS.fetch(req);
   },
 
