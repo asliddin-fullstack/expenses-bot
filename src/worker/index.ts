@@ -1,12 +1,17 @@
 import { handleApi } from './api/routes';
 import { handleCallback } from './bot/callbacks';
 import { handlePrivate } from './bot/private';
+import { devRepo } from './db/dev-seed';
+import type { MemoryRepo } from './db/memory-repo';
 import { makeBotDeps, makeDeps } from './deps';
 import type { Env } from './env';
 import { postRef } from './pipeline/confirm';
 import { choosePhoto, processPost, retryPost, tashkentDate, type PipelineDeps } from './pipeline/process-post';
 import { sendWeeklySummary } from './summary';
 import { handleUpdate, type Job, type PostJob } from './telegram/webhook';
+
+/** Dev only (DEV_FAKE_USER=1): sample data kept in memory. */
+let devData: Promise<MemoryRepo> | undefined;
 
 async function webhook(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   if (req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.TELEGRAM_WEBHOOK_SECRET) return new Response('unauthorized', { status: 401 });
@@ -51,15 +56,16 @@ export default {
     const url = new URL(req.url);
     if (req.method === 'POST' && url.pathname === '/telegram/webhook') return webhook(req, env, ctx);
     if (url.pathname.startsWith('/api/')) {
+      const dev = env.DEV_FAKE_USER === '1';
       const deps = makeDeps(env);
       return handleApi(req, {
-        repo: deps.repo,
+        repo: dev ? await (devData ??= devRepo()) : deps.repo,
         botToken: env.TELEGRAM_BOT_TOKEN,
         ownerId: deps.ownerId,
         channelId: deps.channelId,
-        rate: deps.rate,
+        rate: dev ? async () => 12850 : deps.rate,
         today: () => tashkentDate(new Date()),
-        devFakeUser: env.DEV_FAKE_USER === '1',
+        devFakeUser: dev,
       });
     }
     return env.ASSETS.fetch(req);
