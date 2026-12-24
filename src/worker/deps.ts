@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { extractTransactions } from './ai/extract';
+import { applyEdit, extractTransactions } from './ai/extract';
+import type { BotDeps } from './bot/shared';
 import { transcribe } from './ai/transcribe';
 import { SupabaseRepo } from './db/supabase-repo';
 import type { Env } from './env';
@@ -24,5 +25,15 @@ export function makeDeps(env: Env): PipelineDeps & { claude: Anthropic } {
     loadMedia: (fileId) => tg.downloadFile(fileId),
     now: () => new Date(),
     notify: true,
+  };
+}
+
+/** Dependencies for private-chat replies and button presses. */
+export function makeBotDeps(env: Env): BotDeps {
+  const deps = makeDeps(env);
+  return {
+    ...deps,
+    enqueue: async (job) => void (await env.POSTS.send(job)),
+    applyEdit: (cur, instruction, ctx) => applyEdit(deps.claude, cur, instruction, ctx),
   };
 }

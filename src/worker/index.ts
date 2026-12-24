@@ -1,21 +1,29 @@
-import { makeDeps } from './deps';
+import { handleCallback } from './bot/callbacks';
+import { handlePrivate } from './bot/private';
+import { makeBotDeps, makeDeps } from './deps';
 import type { Env } from './env';
 import { postRef } from './pipeline/confirm';
 import { choosePhoto, processPost, retryPost, type PipelineDeps } from './pipeline/process-post';
-import { TelegramApi } from './telegram/api';
-import { handleUpdate, toPostJob, type Job, type PostJob } from './telegram/webhook';
+import { handleUpdate, type Job, type PostJob } from './telegram/webhook';
 
 async function webhook(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   if (req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.TELEGRAM_WEBHOOK_SECRET) return new Response('unauthorized', { status: 401 });
-  const update = await req.json().catch(() => null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw Telegram update
+  const update: any = await req.json().catch(() => null);
   if (!update) return new Response('bad request', { status: 400 });
-  const tg = new TelegramApi(env.TELEGRAM_BOT_TOKEN);
+  const bot = makeBotDeps(env);
   ctx.waitUntil(
     handleUpdate(update, env, {
       enqueue: async (job) => void (await env.POSTS.send(job)),
-      onPrivate: async (msg) => void (await env.POSTS.send(toPostJob(msg, 'private', false))),
-      onCallback: async (cb) => tg.answerCallback(cb.id),
-    }).catch((e) => console.error('webhook', e)),
+      onPrivate: (msg) => handlePrivate(msg, bot),
+      onCallback: (cb) => handleCallback(cb, bot),
+    }).catch(async (e) => {
+      console.error('webhook', e);
+      if (update.message || update.callback_query) {
+        const reason = (e instanceof Error ? e.message : String(e)).slice(0, 150);
+        await bot.tg.sendMessage(bot.ownerId, `Something went wrong: ${reason}. Please try again.`).catch(() => {});
+      }
+    }),
   );
   return new Response('ok');
 }
