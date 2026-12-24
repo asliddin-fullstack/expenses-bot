@@ -4,6 +4,7 @@ import { makeBotDeps, makeDeps } from './deps';
 import type { Env } from './env';
 import { postRef } from './pipeline/confirm';
 import { choosePhoto, processPost, retryPost, type PipelineDeps } from './pipeline/process-post';
+import { sendWeeklySummary } from './summary';
 import { handleUpdate, type Job, type PostJob } from './telegram/webhook';
 
 async function webhook(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -49,6 +50,11 @@ export default {
     const url = new URL(req.url);
     if (req.method === 'POST' && url.pathname === '/telegram/webhook') return webhook(req, env, ctx);
     return env.ASSETS.fetch(req);
+  },
+
+  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+    const deps = makeDeps(env);
+    await sendWeeklySummary(deps);
   },
 
   async queue(batch: MessageBatch<Job>, env: Env): Promise<void> {
