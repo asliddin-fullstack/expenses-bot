@@ -7,6 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import type { Env } from '../src/worker/env';
+import { readDevVars } from './dev-vars';
 import { makeDeps } from '../src/worker/deps';
 import { MAX_VOICE_SECONDS, processPost, type PipelineDeps } from '../src/worker/pipeline/process-post';
 import type { PostJob } from '../src/worker/telegram/webhook';
@@ -91,15 +92,6 @@ export async function runImport(
     }
   }
   return report;
-}
-
-function readDevVars(path = '.dev.vars'): Record<string, string> {
-  const vars: Record<string, string> = {};
-  for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-    if (m) vars[m[1]] = m[2].replace(/^"(.*)"$/, '$1');
-  }
-  return vars;
 }
 
 async function main() {
