@@ -19,7 +19,7 @@ export interface PipelineDeps {
   notify: boolean;
 }
 
-const MAX_VOICE_SECONDS = 600;
+export const MAX_VOICE_SECONDS = 600;
 const MAX_PHOTO_SIDE = 1600;
 const TASHKENT_OFFSET_MS = 5 * 3600 * 1000;
 
