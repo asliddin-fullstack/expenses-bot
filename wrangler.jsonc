@@ -1,0 +1,22 @@
+// Cloudflare Worker for the Expenses & Income bot and Mini App.
+// Secrets (npx wrangler secret put ...): TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET,
+// OWNER_ID, CHANNEL_ID, ANTHROPIC_API_KEY, ELEVENLABS_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_KEY.
+{
+  "name": "expenses-bot",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "queues": {
+    "producers": [{ "queue": "expenses-posts", "binding": "POSTS" }],
+    "consumers": [{ "queue": "expenses-posts", "max_retries": 3 }]
+  },
+  // Sunday 20:00 Asia/Tashkent: weekly summary.
+  "triggers": { "crons": ["0 15 * * 0"] },
+  "assets": {
+    "directory": "dist/app",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/telegram/*"]
+  }
+}
