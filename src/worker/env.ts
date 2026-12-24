@@ -1,5 +1,4 @@
-// Job is typed in Task 4 (telegram/webhook.ts).
-type Job = unknown;
+import type { Job } from './telegram/webhook';
 
 export interface Env {
   TELEGRAM_BOT_TOKEN: string;
