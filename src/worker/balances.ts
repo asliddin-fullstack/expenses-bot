@@ -1,4 +1,5 @@
-import type { Account, Transaction } from '../shared/types';
+import type { Account, Currency, Transaction } from '../shared/types';
+import { convert } from './money';
 
 export interface AccountBalance {
   account: Account;
@@ -15,18 +16,21 @@ const round = (n: number, currency: Account['currency']) => (currency === 'USD' 
 export function accountBalances(accounts: Account[], txs: Transaction[]): AccountBalance[] {
   const sums = new Map(accounts.map((a) => [a.id, a.openingBalance]));
   const byId = new Map(accounts.map((a) => [a.id, a]));
-  const add = (id: string | null, delta: number, date: string) => {
+  /** Adds an amount to an account, converting with the entry's rate when the currencies differ. */
+  const add = (id: string | null, value: number | null, currency: Currency | null, t: Transaction, sign: 1 | -1) => {
     const acc = id ? byId.get(id) : undefined;
-    if (!acc || date < acc.openingDate) return;
-    sums.set(acc.id, sums.get(acc.id)! + delta);
+    if (!acc || value === null || t.occurredOn < acc.openingDate) return;
+    const inAccount = currency === 'USD' && acc.currency === 'UZS' && t.amountUzs !== null && value === t.amount ? t.amountUzs : convert(value, currency ?? acc.currency, acc.currency, t.rate);
+    if (inAccount === null) return;
+    sums.set(acc.id, sums.get(acc.id)! + sign * inAccount);
   };
   for (const t of txs) {
     if (!counts(t)) continue;
-    if (t.type === 'income') add(t.accountId, t.amount ?? 0, t.occurredOn);
-    else if (t.type === 'expense') add(t.accountId, -(t.amount ?? 0), t.occurredOn);
+    if (t.type === 'income') add(t.accountId, t.amount, t.currency, t, 1);
+    else if (t.type === 'expense') add(t.accountId, t.amount, t.currency, t, -1);
     else {
-      add(t.accountId, -(t.amount ?? 0), t.occurredOn);
-      add(t.toAccountId, t.toAmount ?? 0, t.occurredOn);
+      add(t.accountId, t.amount, t.currency, t, -1);
+      add(t.toAccountId, t.toAmount, t.toCurrency, t, 1);
     }
   }
   return accounts.map((account) => {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Account, AccountKind, Currency } from '../../shared/types';
 import type { AccountBalance } from '../../worker/balances';
+import { parseNumberInput } from '../../shared/number';
 import { api, money } from '../api';
 import { Icon } from '../icons';
 import { Field, Sheet } from './common';
@@ -24,8 +25,8 @@ function AccountSheet({ account, onClose, onSaved }: { account: Account | null; 
   const [error, setError] = useState('');
 
   async function save() {
-    const openingBalance = Number(opening.replace(/[\s,]/g, ''));
-    const value = currentValue.trim() === '' ? null : Number(currentValue.replace(/[\s,]/g, ''));
+    const openingBalance = parseNumberInput(opening) ?? 0;
+    const value = parseNumberInput(currentValue);
     if (!name.trim()) return setError('Give the account a name.');
     if (!Number.isFinite(openingBalance) || (value !== null && !Number.isFinite(value))) return setError('Balances must be numbers.');
     const body = { name: name.trim(), currency, kind, openingBalance, openingDate, isDefault, hidden, currentValue: kind === 'investment' ? value : null };

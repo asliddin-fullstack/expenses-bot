@@ -9,7 +9,11 @@
   "observability": { "enabled": true },
   "queues": {
     "producers": [{ "queue": "expenses-posts", "binding": "POSTS" }],
-    "consumers": [{ "queue": "expenses-posts", "max_retries": 3 }]
+    // One post at a time: keeps each run under the free plan's 50 subrequests and stops
+    // two deliveries of the same post from being processed at once.
+    "consumers": [
+      { "queue": "expenses-posts", "max_batch_size": 1, "max_concurrency": 1, "max_retries": 6, "dead_letter_queue": "expenses-posts-dlq" }
+    ]
   },
   // Sunday 20:00 Asia/Tashkent: weekly summary.
   "triggers": { "crons": ["0 15 * * 0"] },

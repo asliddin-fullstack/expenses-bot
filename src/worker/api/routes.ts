@@ -92,11 +92,15 @@ async function patchTransaction(deps: ApiDeps, id: string, body: Body): Promise<
   const next = { ...tx, ...patch };
   if (next.type === 'transfer') next.categoryId = null;
   else Object.assign(next, { toAccountId: null, toAmount: null, toCurrency: null });
-  if (next.amount === null) Object.assign(next, { amountUzs: null, rate: null });
-  else if (next.currency === 'USD') {
-    next.rate = await deps.rate(next.occurredOn);
-    next.amountUzs = Math.round(next.amount * next.rate);
-  } else Object.assign(next, { rate: null, amountUzs: next.amount });
+  // Arriving money is kept in the destination account's own currency.
+  if (next.toAccountId) next.toCurrency = accounts.find((a) => a.id === next.toAccountId)!.currency;
+  const round = (n: number | null, c: Currency | null) => (n === null ? null : c === 'USD' ? Math.round(n * 100) / 100 : Math.round(n));
+  next.amount = round(next.amount, next.currency);
+  next.toAmount = round(next.toAmount, next.toCurrency);
+  const accountCurrency = accounts.find((a) => a.id === next.accountId)!.currency;
+  const usdInvolved = [next.currency, accountCurrency, next.toCurrency].includes('USD');
+  next.rate = next.amount !== null && usdInvolved ? await deps.rate(next.occurredOn) : null;
+  next.amountUzs = next.amount === null ? null : next.currency === 'USD' ? Math.round(next.amount * next.rate!) : next.amount;
   const complete = next.amount !== null && (next.type !== 'transfer' || (next.toAccountId !== null && next.toAmount !== null));
   next.status = complete ? 'saved' : tx.imported ? 'review' : 'pending';
   const { id: _id, createdAt: _c, ...fields } = next;
@@ -137,20 +141,9 @@ async function route(req: Request, deps: ApiDeps): Promise<Response> {
         categoryId: url.searchParams.get('categoryId') || undefined,
       });
       const channel = String(deps.channelId).replace(/^-100/, '');
-      const posts = new Map<string, string | null>();
-      const out = [];
-      for (const t of list) {
-        let link: string | null = null;
-        if (t.postId) {
-          if (!posts.has(t.postId)) {
-            const p = await deps.repo.getPost(t.postId);
-            posts.set(t.postId, p && p.source === 'channel' ? `https://t.me/c/${channel}/${p.messageId}` : null);
-          }
-          link = posts.get(t.postId)!;
-        }
-        out.push({ ...t, postLink: link });
-      }
-      return json(out);
+      const postIds = [...new Set(list.map((t) => t.postId).filter((id): id is string => !!id))];
+      const links = new Map((await deps.repo.getPosts(postIds)).map((p) => [p.id, p.source === 'channel' ? `https://t.me/c/${channel}/${p.messageId}` : null]));
+      return json(list.map((t) => ({ ...t, postLink: (t.postId && links.get(t.postId)) || null })));
     }
     if (method === 'PATCH' && id) return json(await patchTransaction(deps, id, await body()));
     if (method === 'DELETE' && id) {

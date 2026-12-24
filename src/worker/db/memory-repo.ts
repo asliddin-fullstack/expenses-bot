@@ -120,6 +120,13 @@ export class MemoryRepo implements Repo {
     const best = [...this.rates.keys()].filter((d) => d <= date).sort().pop();
     return best ? this.rates.get(best)! : null;
   }
+  async earliestRateAfter(date: string) {
+    const best = [...this.rates.keys()].filter((d) => d > date).sort()[0];
+    return best ? this.rates.get(best)! : null;
+  }
+  async getPosts(ids: string[]) {
+    return this.posts.filter((p) => ids.includes(p.id)).map((p) => ({ ...p }));
+  }
   async putRate(date: string, usdUzs: number) {
     this.rates.set(date, usdUzs);
   }

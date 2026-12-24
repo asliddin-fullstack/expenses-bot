@@ -5,10 +5,10 @@ import { devRepo } from './db/dev-seed';
 import type { MemoryRepo } from './db/memory-repo';
 import { makeBotDeps, makeDeps } from './deps';
 import type { Env } from './env';
-import { postRef } from './pipeline/confirm';
-import { choosePhoto, processPost, retryPost, tashkentDate, type PipelineDeps } from './pipeline/process-post';
+import { tashkentDate } from './pipeline/process-post';
+import { handleQueueMessage } from './queue';
 import { sendWeeklySummary } from './summary';
-import { handleUpdate, type Job, type PostJob } from './telegram/webhook';
+import { handleUpdate, type Job } from './telegram/webhook';
 
 /** Dev only (DEV_FAKE_USER=1): sample data kept in memory. */
 let devData: Promise<MemoryRepo> | undefined;
@@ -19,6 +19,15 @@ async function webhook(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   const update: any = await req.json().catch(() => null);
   if (!update) return new Response('bad request', { status: 400 });
   const bot = makeBotDeps(env);
+  if (update.channel_post || update.edited_channel_post) {
+    try {
+      await handleUpdate(update, env, { enqueue: async (job) => void (await env.POSTS.send(job)), onPrivate: async () => {}, onCallback: async () => {} });
+      return new Response('ok');
+    } catch (e) {
+      console.error('webhook enqueue', e);
+      return new Response('enqueue failed', { status: 500 });
+    }
+  }
   ctx.waitUntil(
     handleUpdate(update, env, {
       enqueue: async (job) => void (await env.POSTS.send(job)),
@@ -33,22 +42,6 @@ async function webhook(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     }),
   );
   return new Response('ok');
-}
-
-/** The stored post's id for a job, so the failure message can offer Retry. */
-async function postIdFor(deps: PipelineDeps, job: PostJob): Promise<string> {
-  const fileId = job.voice?.fileId ?? (job.photo?.length ? choosePhoto(job.photo) : null);
-  const kind = job.voice ? 'voice' : job.photo?.length ? 'photo' : 'text';
-  const { post } = await deps.repo.upsertPost({ source: job.source, chatId: job.chatId, messageId: job.messageId, kind, text: job.text, fileId, postedAt: new Date(job.date * 1000).toISOString() });
-  return post.id;
-}
-
-async function reportFailure(deps: PipelineDeps, job: Job, error: unknown): Promise<void> {
-  const reason = (error instanceof Error ? error.message : String(error)).slice(0, 150);
-  const postId = job.kind === 'retry' ? job.postId : await postIdFor(deps, job);
-  const post = await deps.repo.getPost(postId);
-  const ref = post ? postRef(post, deps.channelId) : 'a post';
-  await deps.tg.sendMessage(deps.ownerId, `Could not process ${ref}: ${reason}.`, [[{ text: 'Retry', callback_data: `rt:${postId}` }]]);
 }
 
 export default {
@@ -78,20 +71,6 @@ export default {
 
   async queue(batch: MessageBatch<Job>, env: Env): Promise<void> {
     const deps = makeDeps(env);
-    for (const message of batch.messages) {
-      try {
-        if (message.body.kind === 'post') await processPost(message.body, deps);
-        else await retryPost(message.body.postId, deps);
-        message.ack();
-      } catch (e) {
-        console.error('queue', e);
-        if (message.attempts < 3) {
-          message.retry({ delaySeconds: 10 * message.attempts });
-          continue;
-        }
-        await reportFailure(deps, message.body, e).catch((n) => console.error('queue notify', n));
-        message.ack();
-      }
-    }
+    for (const message of batch.messages) await handleQueueMessage(message, deps);
   },
 } satisfies ExportedHandler<Env, Job>;

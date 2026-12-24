@@ -34,6 +34,9 @@ export interface Repo {
   latestPending(): Promise<Transaction | null>;
   getRate(date: string): Promise<number | null>;
   latestRateOnOrBefore(date: string): Promise<number | null>;
+  earliestRateAfter(date: string): Promise<number | null>;
+  /** Posts by id, in one query. */
+  getPosts(ids: string[]): Promise<Post[]>;
   putRate(date: string, usdUzs: number): Promise<void>;
   getState<T>(key: string): Promise<T | null>;
   /** null deletes the key. */

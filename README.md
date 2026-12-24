@@ -28,6 +28,7 @@ You need a Cloudflare account, a Supabase account, an Anthropic Console account 
    npm install
    npx wrangler login
    npx wrangler queues create expenses-posts
+   npx wrangler queues create expenses-posts-dlq
    npx wrangler secret put TELEGRAM_BOT_TOKEN
    npx wrangler secret put TELEGRAM_WEBHOOK_SECRET
    npx wrangler secret put OWNER_ID

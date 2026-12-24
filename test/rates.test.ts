@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRepo } from '../src/worker/db/memory-repo';
-import { usdRate } from '../src/worker/rates';
+import { FALLBACK_USD_UZS, usdRate } from '../src/worker/rates';
 
 const ok = (rate: string) => vi.fn(async (_url: string) => new Response(JSON.stringify([{ Ccy: 'USD', Rate: rate, Date: '24.12.2026' }])));
 
@@ -28,9 +28,9 @@ describe('usdRate', () => {
     expect(await usdRate(repo, '2026-12-24', f)).toBe(12800);
   });
 
-  it('throws when there is no rate at all', async () => {
+  it('falls back to the built-in rate when there is no rate at all', async () => {
     const repo = new MemoryRepo();
     const f = vi.fn(async () => new Response('oops', { status: 500 }));
-    await expect(usdRate(repo, '2026-12-24', f)).rejects.toThrow('no USD rate');
+    expect(await usdRate(repo, '2026-12-24', f)).toBe(FALLBACK_USD_UZS);
   });
 });

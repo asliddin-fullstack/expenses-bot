@@ -16,7 +16,7 @@ export async function handleCallback(cb: any, deps: BotDeps): Promise<void> {
     const tx = id ? await deps.repo.getTransaction(id) : null;
     if (!tx || tx.deletedAt) return done(GONE);
     if (action === 'ed') {
-      await deps.repo.setState('awaiting_edit', { txId: tx.id });
+      await deps.repo.setState('awaiting_edit', { txId: tx.id, at: deps.now().toISOString() });
       await done();
       await say('What should change? For example: 50k, category transport.');
       return;

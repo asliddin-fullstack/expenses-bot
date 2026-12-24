@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import type { Account, Category, Currency, TxType } from '../../shared/types';
+import { parseNumberInput } from '../../shared/number';
 import { api, webApp, type Entry } from '../api';
 import { Icon } from '../icons';
 import { Field, Sheet } from './common';
 
-const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(/[\s,]/g, '')));
+const num = parseNumberInput;
 
 export function EntryEditor({ entry, accounts, categories, onClose, onSaved }: { entry: Entry; accounts: Account[]; categories: Category[]; onClose: () => void; onSaved: () => void }) {
   const [type, setType] = useState<TxType>(entry.type);

@@ -49,20 +49,28 @@ export async function toNewTransactions(
 ): Promise<NewTransaction[]> {
   let accounts = await ctx.repo.listAccounts();
   const categories = await ctx.repo.listCategories();
-  const findAccount = async (name: string | null): Promise<Account | null> => {
+  const findAccount = async (name: string | null, currency: Currency): Promise<Account | null> => {
     if (!name) return null;
-    const found = accounts.find((a) => a.name.toLowerCase() === name.toLowerCase());
-    if (found) return found;
-    if (name !== LENT_ACCOUNT) return null;
-    const created = await ctx.repo.saveAccount({ name: LENT_ACCOUNT, currency: 'UZS', kind: 'spending', openingBalance: 0, openingDate: '2000-01-01', isDefault: false, hidden: false, currentValue: null });
-    accounts = [...accounts, created];
-    return created;
+    if (name === LENT_ACCOUNT) {
+      const lentName = currency === 'USD' ? `${LENT_ACCOUNT} USD` : LENT_ACCOUNT;
+      const lent = accounts.find((a) => a.name === lentName);
+      if (lent) return lent;
+      const created = await ctx.repo.saveAccount({ name: lentName, currency, kind: 'spending', openingBalance: 0, openingDate: '2000-01-01', isDefault: false, hidden: false, currentValue: null });
+      accounts = [...accounts, created];
+      return created;
+    }
+    return accounts.find((a) => a.name.toLowerCase() === name.toLowerCase()) ?? null;
   };
-  const fallback = accounts.find((a) => a.isDefault) ?? accounts[0];
+  /** No account named: the default if it holds this currency, else a visible spending account in it, else the default. */
+  const fallbackFor = (currency: Currency): Account => {
+    const def = accounts.find((a) => a.isDefault) ?? accounts[0];
+    if (def.currency === currency) return def;
+    return accounts.find((a) => a.currency === currency && a.kind === 'spending' && !a.hidden) ?? def;
+  };
   const out: NewTransaction[] = [];
   for (const e of extracted) {
-    const account = (await findAccount(e.account)) ?? fallback;
-    const toAccount = e.type === 'transfer' ? await findAccount(e.toAccount) : null;
+    const account = (await findAccount(e.account, e.currency)) ?? fallbackFor(e.currency);
+    const toAccount = e.type === 'transfer' ? await findAccount(e.toAccount, e.toCurrency ?? e.currency) : null;
     let categoryId: string | null = null;
     if (e.type !== 'transfer') {
       const type = e.type === 'income' ? 'income' : 'expense';
@@ -70,17 +78,18 @@ export async function toNewTransactions(
       categoryId = (named ?? categories.find((c) => c.type === type && c.name === (type === 'income' ? 'Other income' : 'Other')))?.id ?? null;
     }
     const amount = e.amount === null ? null : roundFor(e.amount, e.currency);
-    let rate: number | null = null;
-    let amountUzs: number | null = null;
-    if (amount !== null) {
-      if (e.currency === 'USD') {
-        rate = await ctx.rate(e.date);
-        amountUzs = Math.round(amount * rate);
-      } else amountUzs = amount;
+    // The arriving amount is always kept in the destination account's own currency.
+    const toCurrency = toAccount ? toAccount.currency : null;
+    let toAmount: number | null = null;
+    if (toAccount) {
+      if (e.toAmount !== null && (e.toCurrency ?? toCurrency) === toCurrency) toAmount = roundFor(e.toAmount, toCurrency!);
+      else if (e.toAmount === null && toCurrency === e.currency) toAmount = amount;
     }
-    const toCurrency = toAccount ? (e.toCurrency ?? toAccount.currency) : null;
-    const toAmount = toAccount ? (e.toAmount !== null ? roundFor(e.toAmount, toCurrency!) : toCurrency === e.currency ? amount : null) : null;
-    const unclear = amount === null || e.uncertain || (e.type === 'transfer' && (!toAccount || toAmount === null));
+    const usdInvolved = [e.currency, account.currency, toCurrency].includes('USD');
+    const rate = amount !== null && usdInvolved ? await ctx.rate(e.date) : null;
+    const amountUzs = amount === null ? null : e.currency === 'USD' ? Math.round(amount * rate!) : amount;
+    const bad = (n: number | null) => n === null || !(n > 0);
+    const unclear = bad(amount) || e.uncertain || (e.type === 'transfer' && (!toAccount || bad(toAmount)));
     out.push({
       postId: ctx.postId,
       type: e.type,
@@ -128,18 +137,27 @@ export async function saveAndConfirm(post: Post, rows: NewTransaction[], deps: P
     await say(deps, `No transaction found in ${ref}.`);
     return [];
   }
-  let txs = await deps.repo.insertTransactions(rows);
+  const txs = await deps.repo.insertTransactions(rows);
   if (!deps.notify) return txs;
+  return confirm(post, txs, deps);
+}
+
+/** Sends the confirmation and missing questions, then marks the post confirmed (a retry resends what failed). */
+async function confirm(post: Post, txs: Transaction[], deps: PipelineDeps): Promise<Transaction[]> {
+  const ref = postRef(post, deps.channelId);
   const [accounts, categories] = [await deps.repo.listAccounts(), await deps.repo.listCategories()];
   await deps.tg.sendMessage(deps.ownerId, confirmationText(ref, txs, accounts, categories), confirmationKeyboard(txs));
-  txs = await Promise.all(
-    txs.map(async (t) => {
-      if (t.status !== 'pending') return t;
-      const q = await deps.tg.sendMessage(deps.ownerId, questionText(t));
-      return deps.repo.updateTransaction(t.id, { questionMessageId: q.message_id });
-    }),
-  );
-  return txs;
+  const out: Transaction[] = [];
+  for (const t of txs) {
+    if (t.status !== 'pending' || t.questionMessageId) {
+      out.push(t);
+      continue;
+    }
+    const q = await deps.tg.sendMessage(deps.ownerId, questionText(t));
+    out.push(await deps.repo.updateTransaction(t.id, { questionMessageId: q.message_id }));
+  }
+  await deps.repo.setState(`confirmed:${post.id}`, true);
+  return out;
 }
 
 export async function processPost(job: PostJob, deps: PipelineDeps): Promise<Transaction[]> {
@@ -149,7 +167,10 @@ export async function processPost(job: PostJob, deps: PipelineDeps): Promise<Tra
   const { post, existed } = await deps.repo.upsertPost({ source: job.source, chatId: job.chatId, messageId: job.messageId, kind, text: job.text, fileId, postedAt: postedAt.toISOString() });
   const previous = existed ? await deps.repo.listTransactionsForPost(post.id, true) : [];
   const live = previous.filter((t) => !t.deletedAt);
-  if (existed && !job.edited && previous.length) return live;
+  if (existed && !job.edited && previous.length) {
+    if (deps.notify && live.length && !(await deps.repo.getState(`confirmed:${post.id}`))) return confirm(post, live, deps);
+    return live;
+  }
 
   const ref = postRef(post, deps.channelId);
   let text = job.text;

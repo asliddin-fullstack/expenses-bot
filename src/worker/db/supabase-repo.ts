@@ -27,6 +27,8 @@ function check(res: { data: unknown; error: { message: string } | null }): any {
   return res.data;
 }
 
+const PAGE = 1000;
+
 export class SupabaseRepo implements Repo {
   private db: SupabaseClient;
   constructor(url: string, serviceKey: string) {
@@ -89,8 +91,15 @@ export class SupabaseRepo implements Repo {
     if (q.type) query = query.eq('type', q.type);
     if (q.categoryId) query = query.eq('category_id', q.categoryId);
     if (q.statuses) query = query.in('status', q.statuses);
-    query = query.order('occurred_on', { ascending: false }).order('created_at', { ascending: false }).limit(10000);
-    return (check(await query) as Row[]).map((r) => fromRow<Transaction>(r));
+    query = query.order('occurred_on', { ascending: false }).order('created_at', { ascending: false }).order('id');
+    // The API returns at most 1000 rows per request, so read page by page.
+    const rows: Row[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const page = check(await query.range(from, from + PAGE - 1)) as Row[];
+      rows.push(...page);
+      if (page.length < PAGE) break;
+    }
+    return rows.map((r) => fromRow<Transaction>(r));
   }
   async insertTransactions(txs: NewTransaction[]) {
     if (!txs.length) return [];
@@ -124,6 +133,15 @@ export class SupabaseRepo implements Repo {
   async latestRateOnOrBefore(date: string) {
     const rows = check(await this.db.from('rates').select('usd_uzs').lte('date', date).order('date', { ascending: false }).limit(1)) as Row[];
     return rows[0] ? Number(rows[0].usd_uzs) : null;
+  }
+  async earliestRateAfter(date: string) {
+    const rows = check(await this.db.from('rates').select('usd_uzs').gt('date', date).order('date').limit(1)) as Row[];
+    return rows[0] ? Number(rows[0].usd_uzs) : null;
+  }
+  async getPosts(ids: string[]) {
+    if (!ids.length) return [];
+    const rows = check(await this.db.from('posts').select('*').in('id', ids)) as Row[];
+    return rows.map((r) => fromRow<Post>(r));
   }
   async putRate(date: string, usdUzs: number) {
     check(await this.db.from('rates').upsert({ date, usd_uzs: usdUzs }));
