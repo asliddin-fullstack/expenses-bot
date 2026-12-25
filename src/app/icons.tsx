@@ -36,6 +36,11 @@ const PATHS: Record<string, string> = {
   transfer: 'M4 8h14.5 M15 4.5 18.5 8 15 11.5 M20 16H5.5 M9 12.5 5.5 16 9 19.5',
   close: 'M6 6l12 12 M18 6 6 18',
   check: 'M4.5 12.5 9.5 17.5 19.5 7',
+  more: 'M4 12a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0 M10.4 12a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0 M16.8 12a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0',
+  'arrow-down': 'M12 5v14 M6.5 13.5 12 19l5.5-5.5',
+  'arrow-up': 'M12 19V5 M6.5 10.5 12 5l5.5 5.5',
+  calendar: 'M4.5 6.5h15v13h-15Z M4.5 10.5h15 M8.5 4v4 M15.5 4v4',
+  lock: 'M6 11h12v9H6Z M8.5 11V8a3.5 3.5 0 0 1 7 0v3 M12 14.5v2',
 };
 
 export const CATEGORY_ICONS = ['food', 'groceries', 'transport', 'home', 'bills', 'health', 'shopping', 'education', 'fun', 'gifts', 'salary', 'freelance', 'other-income', 'other'];

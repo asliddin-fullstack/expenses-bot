@@ -46,17 +46,17 @@ describe('sign-in', () => {
 describe('onboarding', () => {
   it('sets opening balances from today and marks the user onboarded', async () => {
     const { call, account } = setup();
-    const cash = await account('Cash UZS');
-    const card = await account('Card UZS');
+    const cash = await account('Cash');
+    const card = await account('Card');
     const res = await call('POST', '/api/me/onboard', { balances: [{ accountId: cash.id, amount: 350000 }, { accountId: card.id, amount: 2000000 }] });
     expect(res.data.user.onboarded).toBe(true);
-    expect(await account('Cash UZS')).toMatchObject({ openingBalance: 350000, openingDate: TODAY });
+    expect(await account('Cash')).toMatchObject({ openingBalance: 350000, openingDate: TODAY });
     expect((await call('GET', '/api/overview?month=2026-12')).data.available).toBe(2350000);
   });
 
   it('refuses balances for someone else\u2019s account', async () => {
     const { call, account } = setup();
-    const theirs = await account('Cash UZS', 9);
+    const theirs = await account('Cash', 9);
     expect((await call('POST', '/api/me/onboard', { balances: [{ accountId: theirs.id, amount: 1 }] })).status).toBe(400);
   });
 });
@@ -64,7 +64,7 @@ describe('onboarding', () => {
 describe('entries', () => {
   it('adds an expense in the account\u2019s currency and counts it', async () => {
     const { call, account, category } = setup();
-    const cash = await account('Cash UZS');
+    const cash = await account('Cash');
     const food = await category('Food');
     const res = await call('POST', '/api/transactions', { type: 'expense', amount: 30000, accountId: cash.id, categoryId: food.id, description: ' Lunch ', occurredOn: TODAY });
     expect(res).toMatchObject({ status: 201, data: { amount: 30000, currency: 'UZS', amountUzs: 30000, description: 'Lunch' } });
@@ -75,25 +75,25 @@ describe('entries', () => {
 
   it('defaults to today and the default account, and values dollars at the day\u2019s rate', async () => {
     const { call, account } = setup();
-    expect((await call('POST', '/api/transactions', { amount: 30000 })).data).toMatchObject({ type: 'expense', occurredOn: TODAY, accountId: (await account('Cash UZS')).id });
-    const usd = await account('Cash USD');
+    expect((await call('POST', '/api/transactions', { amount: 30000 })).data).toMatchObject({ type: 'expense', occurredOn: TODAY, accountId: (await account('Cash')).id });
+    const usd = await account('Dollars');
     expect((await call('POST', '/api/transactions', { amount: 12.345, accountId: usd.id, currency: 'UZS' })).data).toMatchObject({ amount: 12.35, currency: 'USD', rate: 12850, amountUzs: 158698 });
   });
 
   it('fills the received amount of a transfer', async () => {
     const { call, account } = setup();
-    const card = await account('Card UZS');
+    const card = await account('Card');
     const same = await call('POST', '/api/transactions', { type: 'transfer', amount: 1000000, accountId: card.id, toAccountId: (await account('Savings')).id });
     expect(same.data).toMatchObject({ toAmount: 1000000, toCurrency: 'UZS', categoryId: null });
-    const exchange = await call('POST', '/api/transactions', { type: 'transfer', amount: 1285000, accountId: card.id, toAccountId: (await account('Cash USD')).id });
+    const exchange = await call('POST', '/api/transactions', { type: 'transfer', amount: 1285000, accountId: card.id, toAccountId: (await account('Dollars')).id });
     expect(exchange.data).toMatchObject({ toAmount: 100, toCurrency: 'USD', rate: 12850 });
-    const stated = await call('POST', '/api/transactions', { type: 'transfer', amount: 1300000, accountId: card.id, toAccountId: (await account('Cash USD')).id, toAmount: 101 });
+    const stated = await call('POST', '/api/transactions', { type: 'transfer', amount: 1300000, accountId: card.id, toAccountId: (await account('Dollars')).id, toAmount: 101 });
     expect(stated.data.toAmount).toBe(101);
   });
 
   it('rejects bad entries', async () => {
     const { call, account, category } = setup();
-    const cash = await account('Cash UZS');
+    const cash = await account('Cash');
     for (const body of [
       {},
       { amount: 0 },
@@ -146,10 +146,10 @@ describe('privacy between users', () => {
       ['PATCH', `/api/transactions/${mine.id}`, { amount: 1 }],
       ['DELETE', `/api/transactions/${mine.id}`, undefined],
       ['POST', `/api/transactions/${mine.id}/restore`, undefined],
-      ['PATCH', `/api/accounts/${(await account('Cash UZS')).id}`, { name: 'Taken' }],
+      ['PATCH', `/api/accounts/${(await account('Cash')).id}`, { name: 'Taken' }],
       ['PATCH', `/api/categories/${(await category('Food')).id}`, { name: 'Taken' }],
     ] as const) expect((await call(method, path, body, other)).status, `${method} ${path}`).toBe(404);
-    expect((await call('POST', '/api/transactions', { amount: 5, accountId: (await account('Cash UZS')).id }, other)).status).toBe(400);
+    expect((await call('POST', '/api/transactions', { amount: 5, accountId: (await account('Cash')).id }, other)).status).toBe(400);
     expect((await call('GET', '/api/overview?month=2026-12')).data.expense).toBe(30000);
   });
 
@@ -180,6 +180,6 @@ describe('limits', () => {
 
   it('says so when a name is already taken', async () => {
     const { call } = setup();
-    expect((await call('POST', '/api/accounts', { name: 'Cash UZS', currency: 'UZS', kind: 'spending' })).status).toBe(409);
+    expect((await call('POST', '/api/accounts', { name: 'Cash', currency: 'UZS', kind: 'spending' })).status).toBe(409);
   });
 });

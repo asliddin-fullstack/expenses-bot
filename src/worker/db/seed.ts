@@ -1,9 +1,9 @@
 import type { Account, Category } from '../../shared/types';
 
 export const SEED_ACCOUNTS: Omit<Account, 'id'>[] = [
-  { name: 'Cash UZS', currency: 'UZS', kind: 'spending', openingBalance: 0, openingDate: '2026-01-01', isDefault: true, hidden: false, currentValue: null },
-  { name: 'Card UZS', currency: 'UZS', kind: 'spending', openingBalance: 0, openingDate: '2026-01-01', isDefault: false, hidden: false, currentValue: null },
-  { name: 'Cash USD', currency: 'USD', kind: 'spending', openingBalance: 0, openingDate: '2026-01-01', isDefault: false, hidden: false, currentValue: null },
+  { name: 'Cash', currency: 'UZS', kind: 'spending', openingBalance: 0, openingDate: '2026-01-01', isDefault: true, hidden: false, currentValue: null },
+  { name: 'Card', currency: 'UZS', kind: 'spending', openingBalance: 0, openingDate: '2026-01-01', isDefault: false, hidden: false, currentValue: null },
+  { name: 'Dollars', currency: 'USD', kind: 'spending', openingBalance: 0, openingDate: '2026-01-01', isDefault: false, hidden: false, currentValue: null },
   { name: 'Savings', currency: 'UZS', kind: 'savings', openingBalance: 0, openingDate: '2026-01-01', isDefault: false, hidden: false, currentValue: null },
   { name: 'Investments', currency: 'USD', kind: 'investment', openingBalance: 0, openingDate: '2026-01-01', isDefault: false, hidden: false, currentValue: null },
 ];

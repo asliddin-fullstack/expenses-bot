@@ -27,8 +27,8 @@ describe.each<[string, () => Store]>([
     await store.createUser({ ...A, firstName: 'Again' }, SEED_ACCOUNTS, SEED_CATEGORIES);
     expect(await store.getUser(A.id)).toMatchObject({ id: A.id, firstName: 'Aziza', onboarded: false });
     const accounts = await store.ledger(A.id).listAccounts();
-    expect(accounts.map((x) => x.name)).toEqual(['Cash UZS', 'Card UZS', 'Cash USD', 'Savings', 'Investments']);
-    expect(accounts.filter((x) => x.isDefault).map((x) => x.name)).toEqual(['Cash UZS']);
+    expect(accounts.map((x) => x.name)).toEqual(['Cash', 'Card', 'Dollars', 'Savings', 'Investments']);
+    expect(accounts.filter((x) => x.isDefault).map((x) => x.name)).toEqual(['Cash']);
     const cats = await store.ledger(A.id).listCategories();
     expect(cats).toHaveLength(15);
     expect(cats[0].name).toBe('Food');
@@ -58,7 +58,7 @@ describe.each<[string, () => Store]>([
     await b.setDeleted(mine.id, true);
     expect((await a.getTransaction(mine.id))!.deletedAt).toBeNull();
     await expect(b.saveAccount({ ...cashA, name: 'Mine now' })).rejects.toThrow();
-    expect((await a.listAccounts())[0].name).toBe('Cash UZS');
+    expect((await a.listAccounts())[0].name).toBe('Cash');
     const catA = (await a.listCategories())[0];
     await expect(b.saveCategory({ ...catA, name: 'Mine now' })).rejects.toThrow();
     expect((await b.listAccounts())[0].id).toBe(cashB.id);
@@ -66,10 +66,10 @@ describe.each<[string, () => Store]>([
 
   it('keeps exactly one default account per user', async () => {
     const { a, b } = await withUsers(makeStore());
-    const card = (await a.listAccounts()).find((x) => x.name === 'Card UZS')!;
+    const card = (await a.listAccounts()).find((x) => x.name === 'Card')!;
     await a.saveAccount({ ...card, isDefault: true });
-    expect((await a.listAccounts()).filter((x) => x.isDefault).map((x) => x.name)).toEqual(['Card UZS']);
-    expect((await b.listAccounts()).filter((x) => x.isDefault).map((x) => x.name)).toEqual(['Cash UZS']);
+    expect((await a.listAccounts()).filter((x) => x.isDefault).map((x) => x.name)).toEqual(['Card']);
+    expect((await b.listAccounts()).filter((x) => x.isDefault).map((x) => x.name)).toEqual(['Cash']);
   });
 
   it('lets two users use the same account name', async () => {

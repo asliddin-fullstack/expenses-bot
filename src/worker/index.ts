@@ -28,8 +28,8 @@ export default {
     const url = new URL(req.url);
     if (req.method === 'POST' && url.pathname === '/telegram/webhook') return webhook(req, env, ctx);
     if (url.pathname.startsWith('/api/')) {
-      const dev = env.DEV_FAKE_USER === '1';
-      const store = dev ? await (devData ??= devStore()) : new D1Store(env.DB);
+      const dev = env.DEV_FAKE_USER === '1' || env.DEV_FAKE_USER === 'new';
+      const store = dev ? await (devData ??= devStore(env.DEV_FAKE_USER === 'new')) : new D1Store(env.DB);
       return handleApi(req, {
         store,
         botToken: env.TELEGRAM_BOT_TOKEN,
