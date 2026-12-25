@@ -2,25 +2,25 @@
 
 # Expenses & Income
 
-**A Telegram Mini App that keeps track of what you earn, spend and save.**
+**A Telegram Mini App for keeping track of what you earn, spend and save, in so'm and dollars.**
 
-Add an entry in a few taps, or let the bot read your channel posts: text in any language, voice notes and receipt photos.
+Open the bot, tap Open app, and add an entry in a few seconds. Anyone can use it, and each person's books are private to them.
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1-f38020?logo=cloudflare&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-141%20passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-72%20passing-2ea44f)
 ![Cost](https://img.shields.io/badge/runs%20on-free%20plans-555)
 
 <br>
 
-<img src="docs/screenshots/overview.png" width="230" alt="Overview: money available now, net worth, the month's income and spending, an entry that needs an amount, and spending by category">
+<img src="docs/screenshots/home.png" width="230" alt="Home: what you spent this month compared with last month, money available now, net worth, income, savings, and spending by category">
 &nbsp;&nbsp;
-<img src="docs/screenshots/add-entry.png" width="230" alt="Adding an entry by hand: amount, currency, account, category, description and date">
+<img src="docs/screenshots/add-entry.png" width="230" alt="Adding an expense: a large amount, a grid of category icons, account chips, and Today or Yesterday">
 &nbsp;&nbsp;
-<img src="docs/screenshots/entries.png" width="230" alt="Entries: every entry of the month grouped by day, with search and type and category filters">
+<img src="docs/screenshots/entries.png" width="230" alt="Entries: the month's entries grouped by day with each day's spending, search, and filters">
 
-<sub>Overview, adding an entry, and the month's entries. Sample data, not real figures.</sub>
+<sub>Home, adding an entry, and the month's entries. Sample data, not real figures.</sub>
 
 </div>
 
@@ -28,26 +28,13 @@ Add an entry in a few taps, or let the bot read your channel posts: text in any 
 
 ## What you get
 
-### In the app
-
-- **Available now and net worth.** Cash and cards you can spend today, and everything you own including savings and investments.
-- **Each month at a glance.** Income, spending, money moved to savings, and a chart of where it went by category.
-- **Add, edit, delete.** Expenses, income and transfers between accounts in a few taps. No AI and no paid service needed.
-- **Search and filter.** Find any entry by text, type or category.
-- **Your own accounts and categories.** Opening balances, new accounts and categories, rename, hide.
-- **Two currencies.** UZS and USD. Every entry also keeps its UZS value at the Central Bank of Uzbekistan rate for that day.
-
-### With the bot (optional)
-
-Turn it on by adding an Anthropic API key. Without one, the bot stays quiet and the app works on its own.
-
-- **Write it however you like.** `obed 45 ming`, `taxi 30k`, `зарплата 12 млн`, `$20 coffee`, a voice note or a receipt photo. Entries are saved in English.
-- **One post, several entries.** "lunch 45k and taxi 20k" becomes two.
-- **Confirmation in the bot chat**, with Edit and Delete buttons. Edit takes plain words: "make it 50k, card".
-- **It never guesses an amount.** If one is missing, the bot asks "How much was it?" and the entry stays out of the totals until you answer.
-- **Edited posts update their entries.** If you changed those entries by hand, the bot asks before replacing them.
-- **Weekly summary** every Sunday at 20:00 Tashkent time.
-- **History import** from a Telegram Desktop export.
+- **Your own private books.** Open the bot and you get accounts and categories ready to use. Nobody else can see or change your entries.
+- **A fast Add sheet.** The amount field opens with the keypad, the categories you use most come first, and Today or Yesterday is one tap.
+- **This month at a glance.** What you spent compared with last month, money available now, net worth, income, money put aside, and a chart of where it went. Tap a category to see its entries.
+- **Swipe to delete, with Undo.** On the Entries tab, swipe an entry left to delete it; Undo puts it back.
+- **So'm and dollars.** Every entry uses its account's currency and also keeps its so'm value at the Central Bank of Uzbekistan rate for that day. Buying dollars with so'm fills in the received amount at that rate, and you can correct it.
+- **Feels like Telegram.** It follows your Telegram light or dark theme and uses Telegram's own main button, back button and haptics.
+- **Erase my data.** One button in More deletes everything you have stored.
 
 <details>
 <summary><b>More screens</b></summary>
@@ -55,9 +42,9 @@ Turn it on by adding an Anthropic API key. Without one, the bot stays quiet and 
 
 <table>
   <tr>
-    <td align="center" valign="top"><img src="docs/screenshots/entry-editor.png" width="200" alt="Editing an entry: type, amount, currency, account, category, description and date"><br><sub>Edit an entry</sub></td>
-    <td align="center" valign="top"><img src="docs/screenshots/accounts.png" width="200" alt="Accounts: cash, card, dollars, savings and investments with their balances"><br><sub>Accounts</sub></td>
-    <td align="center" valign="top"><img src="docs/screenshots/categories.png" width="200" alt="Categories: spending and income categories with their icons"><br><sub>Categories</sub></td>
+    <td align="center" valign="top"><img src="docs/screenshots/welcome.png" width="200" alt="Welcome screen for a first-time user"><br><sub>First open</sub></td>
+    <td align="center" valign="top"><img src="docs/screenshots/accounts.png" width="200" alt="Accounts: cash and cards, savings and investments with their balances"><br><sub>Accounts</sub></td>
+    <td align="center" valign="top"><img src="docs/screenshots/home-light.png" width="200" alt="Home in Telegram's light theme"><br><sub>Light theme</sub></td>
   </tr>
 </table>
 
@@ -67,48 +54,38 @@ Turn it on by adding an Anthropic API key. Without one, the bot stays quiet and 
 
 | Part | What it uses |
 |---|---|
-| Server | One Cloudflare Worker: Telegram webhook, queue consumer, weekly cron, the Mini App and its API |
-| Database | Cloudflare D1 (SQLite), reachable only through the Worker's binding. There is no database key. |
-| Mini App | React 19 and Vite, served by the same Worker. Custom SVG icons. |
-| Reading posts | Claude Opus 5.5 with structured JSON output and a server-side refusal fallback (optional) |
-| Voice | ElevenLabs Scribe v2 (optional) |
-| Tests | Vitest, 141 tests, no network access |
-
-It is built for one person: only the owner's Telegram account and channel are accepted.
+| Server | One Cloudflare Worker: the Telegram webhook, the Mini App, and its API |
+| Database | Cloudflare D1 (SQLite), reachable only through the Worker's binding. Every row carries its owner's Telegram id. |
+| Mini App | React 19 and Vite, served by the same Worker. Custom SVG icons, Onest font. |
+| Bot | Answers private messages with an Open app button. It reads nothing else. |
+| Tests | Vitest, 72 tests, no network access |
 
 ## Quick start
 
-The free setup is the Mini App with entries added by hand. You need a Cloudflare account and a Telegram bot.
+You need a Cloudflare account and a Telegram bot. Everything runs on free plans.
 
 ```bash
 npm install
 npx wrangler login
-
-npx wrangler d1 create expenses          # put the database_id into wrangler.jsonc and scripts/remote-db.jsonc
+npx wrangler d1 create expenses          # put the database_id into wrangler.jsonc
 npx wrangler d1 migrations apply expenses --remote
-npx wrangler queues create expenses-posts
-npx wrangler queues create expenses-posts-dlq
 ```
 
-1. **Bot.** Send `/newbot` to @BotFather and keep the token. Add the bot to your channel as an administrator; it needs no extra rights.
-2. **Secrets.** Copy `.dev.vars.example` to `.dev.vars` and fill in `TELEGRAM_BOT_TOKEN`. Pick a random `TELEGRAM_WEBHOOK_SECRET` (for example `openssl rand -hex 32`) and save it with `npx wrangler secret put TELEGRAM_WEBHOOK_SECRET`.
-3. **Your ids.** Run `npx tsx scripts/find-ids.ts`, press Start in the bot chat and post once in the channel. The script finds both ids and saves them, with the token, as secrets. Do this before the next step, because Telegram stops answering `getUpdates` once a webhook is set.
-4. **Deploy.** `npm run deploy`, then `npx tsx scripts/setup-telegram.ts https://expenses-bot.<name>.workers.dev`. This sets the webhook, the menu button that opens the app, and `/start`.
-5. **Accounts.** Open the app from the menu button and enter how much is in each account today.
-
-**To have posts read automatically,** save `ANTHROPIC_API_KEY` (and `ELEVENLABS_API_KEY` for voice) with `npx wrangler secret put`. Anthropic Console credits are billed separately from a claude.ai subscription. Then post `obed 45 ming` in the channel; a confirmation should arrive within a few seconds. `npx wrangler tail` shows the logs.
+1. **Bot.** Send `/newbot` to @BotFather and keep the token.
+2. **Secrets.** Copy `.dev.vars.example` to `.dev.vars`, fill in `TELEGRAM_BOT_TOKEN`, and pick a random `TELEGRAM_WEBHOOK_SECRET` (for example `openssl rand -hex 32`). Save both with `npx wrangler secret put <NAME>`.
+3. **Deploy.** `npm run deploy`, then `npx tsx scripts/setup-telegram.ts https://expenses-bot.<name>.workers.dev`. This sets the webhook, the menu button that opens the app, and `/start`.
+4. Open the bot in Telegram and tap **Open app**.
 
 <details>
-<summary><b>Importing old posts</b></summary>
+<summary><b>Upgrading from the single-owner version</b></summary>
 <br>
 
-Export the channel from Telegram Desktop as JSON, including photos and voice messages, then run:
+The first version accepted only its owner and read a channel with Claude. Migration `0002_users.sql` adds a `users` table and a `user_id` column to accounts, categories and entries, keeps every saved entry, drops posts and entries still waiting for an amount, and puts the old rows under a placeholder user `0`.
 
-```bash
-npx tsx scripts/import-history.ts "<export folder>"
-```
-
-Posts go through the same pipeline one at a time, with no confirmations. The report at the end lists posts read, entries saved, entries to review, posts with nothing found, and failures with reasons. Running it again skips posts already imported. Import only posts from before the bot joined, or they are counted twice. This needs an Anthropic API key.
+1. Back up first: `npx wrangler d1 export expenses --remote --output backup.sql`.
+2. `npx wrangler d1 migrations apply expenses --remote`.
+3. Move the rows to your Telegram id: insert your `users` row (copying user `0`, with `onboarded = 1`), set `user_id` to your id on `accounts`, `categories` and `transactions`, then remove user `0`.
+4. Deploy, run `setup-telegram.ts` again, and remove the secrets and queues that are no longer used (`OWNER_ID`, `CHANNEL_ID`, `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, the `expenses-posts` queues).
 
 </details>
 
@@ -116,10 +93,10 @@ Posts go through the same pipeline one at a time, with no confirmations. The rep
 <summary><b>Local development</b></summary>
 <br>
 
-Put `DEV_FAKE_USER=1` in `.dev.vars`, run `npm run build:app` and `npm run dev`, and open `http://localhost:8787`. The API serves sample data from memory and skips the Telegram sign-in check. Never set this flag on the deployed Worker; the import script refuses to run while it is set.
+Run `npm run build:app`, then `npx wrangler dev --var DEV_FAKE_USER:1` and open `http://localhost:8787`. The API serves sample data from memory and skips the Telegram sign-in check. `DEV_FAKE_USER:new` starts as a first-time user instead. Never set this flag on the deployed Worker.
 
 ```bash
-npm test             # 141 tests
+npm test             # 72 tests
 npm run typecheck
 npm run build:app
 ```
@@ -130,42 +107,33 @@ npm run build:app
 
 ```mermaid
 flowchart LR
-  TG[Telegram] -- webhook --> W[Worker fetch]
-  W -- channel post --> Q[(Queue expenses-posts)]
-  Q --> C[Worker queue consumer]
-  C -- voice --> EL[ElevenLabs Scribe]
-  C -- text, transcript, photo --> AI[Claude Opus 5.5]
-  C --> DB[(D1)]
-  C -- confirmation --> TG
-  W -- private chat, buttons --> B[bot handlers] --> DB
-  MA[Mini App] -- /api with initData --> W --> DB
-  CRON[Cron, Sunday] --> S[weekly summary] --> TG
-  Q -. after 6 retries .-> DLQ[(Dead-letter queue)]
+  U[Telegram user] -- /start --> TG[Telegram]
+  TG -- webhook --> W[Worker]
+  W -- Open app button --> TG
+  MA[Mini App] -- /api with initData --> W
+  W -- user_id on every query --> DB[(D1)]
+  W -- USD rate --> CBU[Central Bank of Uzbekistan]
 ```
 
-Entries added in the app go straight from the Mini App through `/api` to D1. A channel post takes the longer path:
-
-1. **Webhook.** The Worker checks the secret header and the chat id, then queues the post. It answers Telegram only after the queue accepts it, so a failed enqueue makes Telegram resend the post instead of losing it. With no Anthropic key, channel posts are skipped here.
-2. **Queue.** One post at a time (`max_concurrency: 1`). This keeps each run within the free plan's subrequest limit and stops two deliveries of the same post from racing.
-3. **Pipeline** (`src/worker/pipeline/process-post.ts`). Store the post by chat and message id, so redeliveries and edits update it. Turn voice into text and send photos as base64 (Telegram file URLs contain the bot token, so they never leave the Worker). Ask Claude for structured entries, resolve accounts and categories, fetch the rate when USD is involved, and save.
-4. **Confirmation** in the private chat, with a question for each entry whose amount is unclear.
-5. **Failures** are retried with growing delays. After the third attempt the owner gets a message with a Retry button. If even that cannot be sent, the job is kept for a later retry.
+1. **Sign-in.** Every `/api` call carries Telegram `initData`. The Worker checks its HMAC-SHA256 signature with the bot token and rejects it after 24 hours. The Telegram user id inside becomes the owner of everything that call reads or writes.
+2. **First call.** If the user is new, the Worker creates their books: five accounts and fifteen categories. The insert is insert-or-ignore, so two first calls at once still create one set.
+3. **Every query is scoped.** The storage layer hands out a `Ledger` per user, and every query in it filters on `user_id`. Another user's id gives 404, never their data.
+4. **Limits.** Because anyone can open it: 20 accounts, 60 categories, 500 new entries a day and 50,000 entries per user. Past a limit the API answers 429.
 
 ## For reviewers
 
-The full design is in [`docs/superpowers/specs/2026-12-21-expenses-bot-design.md`](docs/superpowers/specs/2026-12-21-expenses-bot-design.md) and the task-by-task plan is in [`docs/superpowers/plans/2026-12-24-expenses-bot.md`](docs/superpowers/plans/2026-12-24-expenses-bot.md).
+The design is in [`docs/superpowers/specs/2026-12-25-public-mini-app-design.md`](docs/superpowers/specs/2026-12-25-public-mini-app-design.md) and the plan in [`docs/superpowers/plans/2026-12-25-public-mini-app.md`](docs/superpowers/plans/2026-12-25-public-mini-app.md). The first, single-owner version's design and plan are next to them.
 
 <details>
 <summary><b>Design decisions worth reviewing</b></summary>
 <br>
 
-- **Never guess an amount.** If Claude marks an entry as uncertain, or an amount is missing, zero or negative, the entry is saved as `pending` or `review` and left out of every total until it is answered or fixed.
+- **One database, a user id on every row.** Chosen over a D1 database or a Durable Object per user: one migration, one backup, and the free plan's limits are shared rather than multiplied. Names are unique per user (`unique(user_id, name)`).
 - **Balances are money actually held.** Each account has an opening balance and a date; its balance is that amount plus the entries after the date. Transfers are not spending. Savings and investments count toward net worth but not "available now".
-- **Currencies stay separate.** An entry is booked in its own currency on an account in that currency. When currencies differ (buying dollars with sums), the destination amount is stored or asked for, never assumed.
-- **Rates never block saving.** The order is the cached rate for the date, then the CBU API (5 s timeout), then the nearest cached rate, then a built-in approximate rate. Future dates are not cached.
-- **One rule set for app and bot.** Entries created or edited in the app go through the same validation and conversion (`settle` in `src/worker/api/routes.ts`).
-- **One storage interface.** `Repo` (`src/worker/db/repo.ts`) has `MemoryRepo` for tests and local work and `D1Repo` for production. Both pass the same suite (`test/db/repo.test.ts`); the D1 version runs against Node's built-in SQLite with the real migration applied.
-- **Security.** The webhook needs the secret header. Every `/api` call carries Telegram `initData`, which is checked with HMAC-SHA256 and rejected after 24 hours, and its user id must equal `OWNER_ID`. All secrets are Worker secrets, and `.dev.vars` is git-ignored.
+- **The server decides currency.** An entry always uses its account's currency, whatever the app sends, and a category must match the entry type.
+- **Rates never block saving.** The cached rate for the date, then the CBU API (5 s timeout), then the nearest cached rate, then a built-in approximate rate.
+- **Delete is soft.** Deleting sets `deleted_at`, which is what makes Undo possible; deleted entries are left out of every total. Erase my data removes the rows for real.
+- **One storage interface.** `Store` and `Ledger` (`src/worker/db/repo.ts`) have a memory version for tests and local work and a D1 version for production. Both pass the same suite; the D1 one runs against Node's built-in SQLite with every migration applied.
 
 </details>
 
@@ -173,13 +141,11 @@ The full design is in [`docs/superpowers/specs/2026-12-21-expenses-bot-design.md
 <summary><b>Where to start reading</b></summary>
 <br>
 
-1. `src/worker/pipeline/process-post.ts`: how a post becomes entries and what counts as unclear.
-2. `src/worker/ai/extract.ts`: the prompt and output schema sent to Claude.
-3. `src/worker/money.ts` and `src/worker/balances.ts`: the money.
-4. `src/worker/queue.ts` and `src/worker/index.ts`: failure handling.
-5. `test/review-fixes.test.ts`: one regression test per issue the final review found, each written failing first.
-
-Tests never call Telegram, Claude, ElevenLabs or the CBU; each is injected and faked in `test/helpers/fakes.ts`.
+1. `src/worker/api/routes.ts`: sign-in, first-call setup, limits, and the entry rules (`settle`).
+2. `src/worker/db/d1-repo.ts`: how every query is scoped to one user.
+3. `test/api/routes.test.ts`: privacy between two users, limits, and Undo.
+4. `src/app/screens/EntrySheet.tsx`: the Add sheet.
+5. `src/worker/balances.ts`: the money.
 
 </details>
 
@@ -190,46 +156,24 @@ Tests never call Telegram, Claude, ElevenLabs or the CBU; each is injected and f
 ```
 src/
   worker/
-    index.ts            fetch, queue and scheduled handlers
-    ai-off.ts           skips post reading when no Anthropic key is set
-    queue.ts            retry policy and failure notices
-    pipeline/           process-post.ts (post -> entries), confirm.ts (messages)
-    ai/                 extract.ts (Claude prompt + JSON schema), transcribe.ts (Scribe)
-    bot/                private chat replies and inline-button callbacks
-    api/routes.ts       Mini App API: overview, transactions, accounts, categories
-    telegram/           Bot API client, webhook parsing, initData check
-    db/                 Repo interface, D1Repo, MemoryRepo, seed and dev sample data
-    money.ts            amount parsing ("45 ming", "1,5 млн", "$20") and conversion
+    index.ts            webhook and /api routing
+    api/routes.ts       Mini App API: me, overview, entries, accounts, categories
+    telegram/           Bot API client, webhook reply, initData check
+    db/                 Store and Ledger, D1 and memory versions, starter books, dev sample data
     balances.ts         balances, available now, net worth
     rates.ts            USD/UZS rate with fallbacks
-    summary.ts          weekly summary text
-  app/                  Mini App: screens, SVG icons, donut chart
+  app/
+    main.tsx            tabs, Add button, Undo bar, first-open gate
+    telegram.ts         theme, main button, back button, haptics
+    screens/            Home, Entries, EntrySheet, Accounts, More, Onboarding
   shared/               types and number parsing used by both sides
-migrations/             D1 schema and starting accounts and categories
-scripts/                find-ids, setup-telegram, import-history
-test/                   mirrors src/; helpers/ has fakes and the SQLite stand-in for D1
+migrations/             D1 schema
+scripts/setup-telegram  webhook, menu button and commands
+test/                   mirrors src/; helpers/ has the SQLite stand-in for D1
 ```
-
-</details>
-
-<details>
-<summary><b>Known limitations</b></summary>
-<br>
-
-These were found in review and left for later. None of them changes a saved amount.
-
-- A date Claude returns in an invalid format becomes today.
-- Renaming the "Other" category leaves posts with no clear category uncategorised.
-- Editing an uncertain entry in the app marks it saved without a "check this" label.
-- Switching an entry between expense and income keeps its old category.
-- The bot's Edit instruction cannot move an entry to a hidden account or category.
-- Video notes, images sent as files and service messages are not handled specially.
-- An edited post whose text did not change is still read again.
-- On a slow connection, the Entries screen can briefly show an older search result.
-- A photo album becomes one post per photo.
 
 </details>
 
 ## Costs
 
-For one person, Cloudflare Workers, Queues and D1 fit in their free plans, so the app with hand-added entries costs nothing. If you turn the bot on, Claude costs roughly 1 to 2 US cents per text post and a few cents per photo, and ElevenLabs bills voice by the minute.
+Cloudflare Workers and D1 free plans cover it: 100,000 requests a day and 5 GB of storage. There is no AI or other paid service.
