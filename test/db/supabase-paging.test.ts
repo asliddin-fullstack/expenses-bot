@@ -23,3 +23,21 @@ describe('SupabaseRepo.listTransactions', () => {
     expect(await repo.listTransactions({})).toHaveLength(2500);
   });
 });
+
+describe('SupabaseRepo schema', () => {
+  it('reads from the expenses schema, not public', async () => {
+    const seen: string[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      seen.push(new Headers(init?.headers).get('Accept-Profile') ?? 'none');
+      return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as typeof fetch;
+    try {
+      const repo = new SupabaseRepo('http://localhost:1', 'k');
+      await repo.listAccounts();
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    expect(seen).toEqual(['expenses']);
+  });
+});

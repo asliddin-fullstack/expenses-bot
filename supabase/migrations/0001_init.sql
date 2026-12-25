@@ -1,5 +1,10 @@
 -- Expenses & Income: schema. Accessed only by the Worker with the service key;
 -- RLS is on with no policies, so the public API keys can read nothing.
+-- Lives in its own schema so it can share a Supabase project with other apps.
+-- The schema must also be added under Data API settings > Exposed schemas.
+
+create schema expenses;
+set search_path to expenses, public;
 
 create table accounts (
   id uuid primary key default gen_random_uuid(),
@@ -100,3 +105,9 @@ insert into categories (name, type, icon, sort) values
   ('Freelance', 'income', 'freelance', 101),
   ('Gift', 'income', 'gift', 102),
   ('Other income', 'income', 'other-income', 103);
+
+grant usage on schema expenses to service_role;
+grant all on all tables in schema expenses to service_role;
+alter default privileges in schema expenses grant all on tables to service_role;
+
+reset search_path;

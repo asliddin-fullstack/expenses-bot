@@ -22,7 +22,7 @@ You need a Cloudflare account, a Supabase account, an Anthropic Console account 
    - `CHANNEL_ID` is `channel_post.chat.id` after you post anything in the channel (it starts with `-100`).
    Do this before step 8: once the webhook is set, `getUpdates` stops returning anything.
 4. **Keys.** Create an API key in the Anthropic Console (console.anthropic.com) and one in ElevenLabs (Developers, API keys; it needs Speech to Text access).
-5. **Database.** Create a new Supabase project (for example `expenses`). In its SQL editor, run `supabase/migrations/0001_init.sql`. From Project Settings, API, copy the project URL and the `service_role` key.
+5. **Database.** Use a Supabase project (a new one, or an existing one: the tables live in their own `expenses` schema and touch nothing else). In its SQL editor, run `supabase/migrations/0001_init.sql`. Then under Integrations, Data API, Settings, add `expenses` to **Exposed schemas** and save. From Project Settings, API Keys, copy the project URL and the `service_role` (secret) key.
 6. **Secrets.** Pick a random webhook secret (letters and digits, for example from `openssl rand -hex 32`). Then:
    ```
    npm install

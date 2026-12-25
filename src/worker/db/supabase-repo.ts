@@ -30,9 +30,9 @@ function check(res: { data: unknown; error: { message: string } | null }): any {
 const PAGE = 1000;
 
 export class SupabaseRepo implements Repo {
-  private db: SupabaseClient;
+  private db: SupabaseClient<any, 'expenses'>;
   constructor(url: string, serviceKey: string) {
-    this.db = createClient(url, serviceKey, { auth: { persistSession: false } });
+    this.db = createClient(url, serviceKey, { auth: { persistSession: false }, db: { schema: 'expenses' } });
   }
 
   async upsertPost(p: NewPost) {
