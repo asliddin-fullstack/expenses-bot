@@ -6,9 +6,9 @@ const acc = (over: Partial<Account> & { id: string; name: string }): Account => 
   currency: 'UZS', kind: 'spending', openingBalance: 0, openingDate: '2026-01-01', isDefault: false, hidden: false, currentValue: null, ...over,
 });
 const t = (over: Partial<Transaction> & { accountId: string }): Transaction => ({
-  id: Math.random().toString(36), postId: null, type: 'expense', amount: 0, currency: 'UZS', amountUzs: 0, rate: null,
+  id: Math.random().toString(36), type: 'expense', amount: 0, currency: 'UZS', amountUzs: 0, rate: null,
   toAccountId: null, toAmount: null, toCurrency: null, categoryId: null, description: '', occurredOn: '2026-12-10',
-  status: 'saved', manuallyEdited: false, deletedAt: null, imported: false, questionMessageId: null, createdAt: '2026-12-10T00:00:00Z', ...over,
+  deletedAt: null, createdAt: '2026-12-10T00:00:00Z', ...over,
 });
 
 const cash = acc({ id: 'cash', name: 'Cash UZS', openingBalance: 100000 });
@@ -33,12 +33,10 @@ describe('accountBalances', () => {
     expect(res.map((r) => r.balance)).toEqual([-1270000, 100]);
   });
 
-  it('ignores pending, deleted and pre-opening transactions', () => {
+  it('ignores deleted and pre-opening transactions', () => {
     const [b] = accountBalances([acc({ id: 'cash', name: 'Cash UZS', openingDate: '2026-12-01' })], [
-      t({ accountId: 'cash', amount: 1, status: 'pending' }),
       t({ accountId: 'cash', amount: 2, deletedAt: '2026-12-11T00:00:00Z' }),
       t({ accountId: 'cash', amount: 4, occurredOn: '2026-11-30' }),
-      t({ accountId: 'cash', amount: 8, status: 'review' }),
     ]);
     expect(b.balance).toBe(0);
   });

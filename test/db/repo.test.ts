@@ -1,137 +1,158 @@
 import { describe, expect, it } from 'vitest';
-import { D1Repo } from '../../src/worker/db/d1-repo';
-import { MemoryRepo } from '../../src/worker/db/memory-repo';
-import type { Repo } from '../../src/worker/db/repo';
+import { D1Store } from '../../src/worker/db/d1-repo';
+import { MemoryStore } from '../../src/worker/db/memory-repo';
+import type { Store } from '../../src/worker/db/repo';
+import { SEED_ACCOUNTS, SEED_CATEGORIES } from '../../src/worker/db/seed';
 import { testD1 } from '../helpers/d1';
 import { tx } from '../helpers/fixtures';
 
-const post = { source: 'channel' as const, chatId: -1001234567890, messageId: 7, kind: 'text' as const, text: 'obed 45 ming', fileId: null, postedAt: '2026-12-20T08:00:00.000Z' };
+const A = { id: 101, firstName: 'Aziza' };
+const B = { id: 202, firstName: 'Bekzod' };
 
-// The same behaviour is required of the in-memory repo (tests, local dev) and the D1 repo (production).
-describe.each<[string, () => Repo]>([
-  ['MemoryRepo', () => new MemoryRepo()],
-  ['D1Repo', () => new D1Repo(testD1())],
-])('%s', (_name, makeRepo) => {
-  it('seeds the starter accounts and categories', async () => {
-    const repo = makeRepo();
-    const accounts = await repo.listAccounts();
-    expect(accounts.map((a) => a.name)).toEqual(['Cash UZS', 'Card UZS', 'Cash USD', 'Savings', 'Investments']);
-    expect(accounts.filter((a) => a.isDefault).map((a) => a.name)).toEqual(['Cash UZS']);
-    expect(accounts[0]).toMatchObject({ currency: 'UZS', kind: 'spending', openingBalance: 0, openingDate: '2026-01-01', hidden: false, currentValue: null });
-    const cats = await repo.listCategories();
-    expect(cats.find((c) => c.name === 'Other income')).toMatchObject({ type: 'income', icon: 'other-income', hidden: false });
+async function withUsers(store: Store) {
+  await store.createUser(A, SEED_ACCOUNTS, SEED_CATEGORIES);
+  await store.createUser(B, SEED_ACCOUNTS, SEED_CATEGORIES);
+  return { a: store.ledger(A.id), b: store.ledger(B.id) };
+}
+
+// The same behaviour is required of the in-memory store (tests, local dev) and the D1 store (production).
+describe.each<[string, () => Store]>([
+  ['MemoryStore', () => new MemoryStore()],
+  ['D1Store', () => new D1Store(testD1())],
+])('%s', (_name, makeStore) => {
+  it('creates a user once, with the starter accounts and categories', async () => {
+    const store = makeStore();
+    expect(await store.getUser(A.id)).toBeNull();
+    await store.createUser(A, SEED_ACCOUNTS, SEED_CATEGORIES);
+    await store.createUser({ ...A, firstName: 'Again' }, SEED_ACCOUNTS, SEED_CATEGORIES);
+    expect(await store.getUser(A.id)).toMatchObject({ id: A.id, firstName: 'Aziza', onboarded: false });
+    const accounts = await store.ledger(A.id).listAccounts();
+    expect(accounts.map((x) => x.name)).toEqual(['Cash UZS', 'Card UZS', 'Cash USD', 'Savings', 'Investments']);
+    expect(accounts.filter((x) => x.isDefault).map((x) => x.name)).toEqual(['Cash UZS']);
+    const cats = await store.ledger(A.id).listCategories();
     expect(cats).toHaveLength(15);
     expect(cats[0].name).toBe('Food');
   });
 
-  it('upserts posts by source, chat and message id', async () => {
-    const repo = makeRepo();
-    const a = await repo.upsertPost(post);
-    const b = await repo.upsertPost({ ...post, text: 'obed 50 ming' });
-    expect(a.existed).toBe(false);
-    expect(b.existed).toBe(true);
-    expect(b.post.id).toBe(a.post.id);
-    expect(await repo.getPost(a.post.id)).toEqual({ ...post, id: a.post.id, text: 'obed 50 ming' });
-    expect(await repo.getPost('missing')).toBeNull();
-    expect((await repo.getPosts([a.post.id, 'missing'])).map((p) => p.id)).toEqual([a.post.id]);
-    expect(await repo.getPosts([])).toEqual([]);
+  it('updates a user', async () => {
+    const store = makeStore();
+    await store.createUser(A, SEED_ACCOUNTS, SEED_CATEGORIES);
+    expect(await store.updateUser(A.id, { onboarded: true, firstName: 'Aziza R.' })).toMatchObject({ onboarded: true, firstName: 'Aziza R.' });
   });
 
-  it('keeps exactly one default account', async () => {
-    const repo = makeRepo();
-    const card = (await repo.listAccounts()).find((a) => a.name === 'Card UZS')!;
-    await repo.saveAccount({ ...card, isDefault: true });
-    const defaults = (await repo.listAccounts()).filter((a) => a.isDefault);
-    expect(defaults.map((a) => a.name)).toEqual(['Card UZS']);
+  it('gives every user their own account and category ids', async () => {
+    const { a, b } = await withUsers(makeStore());
+    const ids = (xs: { id: string }[]) => new Set(xs.map((x) => x.id));
+    const [aa, ba] = [ids(await a.listAccounts()), ids(await b.listAccounts())];
+    expect([...aa].some((id) => ba.has(id))).toBe(false);
   });
 
-  it('adds and edits accounts and categories', async () => {
-    const repo = makeRepo();
-    const broker = await repo.saveAccount({ name: 'Broker', currency: 'USD', kind: 'investment', openingBalance: 1500.5, openingDate: '2026-03-01', isDefault: false, hidden: false, currentValue: 1720 });
-    expect(broker.id).toBeTruthy();
-    expect((await repo.listAccounts()).at(-1)).toEqual(broker);
-    const hidden = await repo.saveAccount({ ...broker, hidden: true, currentValue: null });
-    expect(hidden).toEqual({ ...broker, hidden: true, currentValue: null });
-    const pets = await repo.saveCategory({ name: 'Pets', type: 'expense', icon: 'other', hidden: false, sort: 11 });
-    expect((await repo.listCategories()).find((c) => c.id === pets.id)).toEqual(pets);
-    expect(await repo.saveCategory({ ...pets, hidden: true })).toEqual({ ...pets, hidden: true });
+  it('never shows or changes another user\u2019s rows', async () => {
+    const { a, b } = await withUsers(makeStore());
+    const [cashA] = await a.listAccounts();
+    const [cashB] = await b.listAccounts();
+    const mine = await a.insertTransaction(tx({ accountId: cashA.id, description: 'Lunch' }));
+    expect(await b.getTransaction(mine.id)).toBeNull();
+    expect(await b.listTransactions({})).toEqual([]);
+    await expect(b.updateTransaction(mine.id, { amount: 1 })).rejects.toThrow();
+    await b.setDeleted(mine.id, true);
+    expect((await a.getTransaction(mine.id))!.deletedAt).toBeNull();
+    await expect(b.saveAccount({ ...cashA, name: 'Mine now' })).rejects.toThrow();
+    expect((await a.listAccounts())[0].name).toBe('Cash UZS');
+    const catA = (await a.listCategories())[0];
+    await expect(b.saveCategory({ ...catA, name: 'Mine now' })).rejects.toThrow();
+    expect((await b.listAccounts())[0].id).toBe(cashB.id);
   });
 
-  it('round-trips every transaction field', async () => {
-    const repo = makeRepo();
-    const [cash, , usd] = await repo.listAccounts();
-    const food = (await repo.listCategories())[0];
-    const { post: p } = await repo.upsertPost(post);
-    const [t] = await repo.insertTransactions([
-      tx({ postId: p.id, type: 'transfer', accountId: cash.id, amount: 1285000, amountUzs: 1285000, rate: 12850.5, toAccountId: usd.id, toAmount: 100, toCurrency: 'USD', categoryId: food.id, imported: true, questionMessageId: 42, status: 'review' }),
-    ]);
-    expect(t).toMatchObject({ manuallyEdited: false, deletedAt: null, imported: true, rate: 12850.5, toAmount: 100, questionMessageId: 42 });
-    expect(await repo.getTransaction(t.id)).toEqual(t);
-    const edited = await repo.updateTransaction(t.id, { amount: null, manuallyEdited: true, description: 'Dollars', status: 'saved' });
-    expect(edited).toEqual({ ...t, amount: null, manuallyEdited: true, description: 'Dollars', status: 'saved' });
-    expect(await repo.listTransactionsForPost(p.id)).toEqual([edited]);
-    expect(await repo.getTransaction('missing')).toBeNull();
+  it('keeps exactly one default account per user', async () => {
+    const { a, b } = await withUsers(makeStore());
+    const card = (await a.listAccounts()).find((x) => x.name === 'Card UZS')!;
+    await a.saveAccount({ ...card, isDefault: true });
+    expect((await a.listAccounts()).filter((x) => x.isDefault).map((x) => x.name)).toEqual(['Card UZS']);
+    expect((await b.listAccounts()).filter((x) => x.isDefault).map((x) => x.name)).toEqual(['Cash UZS']);
   });
 
-  it('searches descriptions case-insensitively and hides deleted rows', async () => {
-    const repo = makeRepo();
-    const acc = (await repo.listAccounts())[0];
-    const [lunch, taxi] = await repo.insertTransactions([tx({ accountId: acc.id, description: 'Lunch' }), tx({ accountId: acc.id, description: 'Taxi 50%' })]);
-    expect((await repo.listTransactions({ search: 'LUNCH' })).map((t) => t.id)).toEqual([lunch.id]);
-    expect((await repo.listTransactions({ search: '0%' })).map((t) => t.id)).toEqual([taxi.id]);
-    await repo.softDeleteTransactions([taxi.id]);
-    expect((await repo.listTransactions({})).map((t) => t.id)).toEqual([lunch.id]);
-    expect(await repo.listTransactions({ includeDeleted: true })).toHaveLength(2);
-    expect((await repo.getTransaction(taxi.id))?.deletedAt).toBeTruthy();
+  it('lets two users use the same account name', async () => {
+    const { a, b } = await withUsers(makeStore());
+    await a.saveAccount({ ...SEED_ACCOUNTS[0], name: 'Wallet', isDefault: false });
+    await b.saveAccount({ ...SEED_ACCOUNTS[0], name: 'Wallet', isDefault: false });
+    expect((await a.listAccounts()).map((x) => x.name)).toContain('Wallet');
+    expect((await b.listAccounts()).map((x) => x.name)).toContain('Wallet');
   });
 
-  it('filters and orders transactions newest first', async () => {
-    const repo = makeRepo();
-    const acc = (await repo.listAccounts())[0];
-    const food = (await repo.listCategories())[0];
-    const [a, b, c] = await repo.insertTransactions([
-      tx({ accountId: acc.id, occurredOn: '2026-12-01' }),
-      tx({ accountId: acc.id, occurredOn: '2026-12-10', categoryId: food.id }),
-      tx({ accountId: acc.id, occurredOn: '2026-12-10', type: 'income', status: 'review' }),
-    ]);
-    expect((await repo.listTransactions({})).map((t) => t.id)).toEqual([c.id, b.id, a.id]);
-    expect((await repo.listTransactions({ from: '2026-12-05', to: '2026-12-31' })).map((t) => t.id)).toEqual([c.id, b.id]);
-    expect((await repo.listTransactions({ type: 'income' })).map((t) => t.id)).toEqual([c.id]);
-    expect((await repo.listTransactions({ categoryId: food.id })).map((t) => t.id)).toEqual([b.id]);
-    expect((await repo.listTransactions({ statuses: ['saved'] })).map((t) => t.id)).toEqual([b.id, a.id]);
+  it('lists entries newest first, with filters, search and limit', async () => {
+    const { a } = await withUsers(makeStore());
+    const [cash] = await a.listAccounts();
+    const food = (await a.listCategories()).find((c) => c.name === 'Food')!;
+    await a.insertTransaction(tx({ accountId: cash.id, occurredOn: '2026-12-01', description: 'Old 50% off' }));
+    await a.insertTransaction(tx({ accountId: cash.id, occurredOn: '2026-12-20', description: 'Plov', categoryId: food.id }));
+    await a.insertTransaction(tx({ accountId: cash.id, occurredOn: '2026-12-20', description: 'Salary', type: 'income' }));
+    await a.insertTransaction(tx({ accountId: cash.id, occurredOn: '2026-11-30', description: 'Before' }));
+    expect((await a.listTransactions({})).map((t) => t.description)).toEqual(['Salary', 'Plov', 'Old 50% off', 'Before']);
+    expect((await a.listTransactions({ from: '2026-12-01', to: '2026-12-31' })).length).toBe(3);
+    expect((await a.listTransactions({ search: 'plo' })).map((t) => t.description)).toEqual(['Plov']);
+    expect((await a.listTransactions({ search: '50%' })).map((t) => t.description)).toEqual(['Old 50% off']);
+    expect((await a.listTransactions({ type: 'income' })).map((t) => t.description)).toEqual(['Salary']);
+    expect((await a.listTransactions({ categoryId: food.id })).map((t) => t.description)).toEqual(['Plov']);
+    expect((await a.listTransactions({ limit: 2 })).map((t) => t.description)).toEqual(['Salary', 'Plov']);
   });
 
-  it('returns the newest pending transaction and finds one by question message', async () => {
-    const repo = makeRepo();
-    const acc = (await repo.listAccounts())[0];
-    const [, newer] = await repo.insertTransactions([
-      tx({ accountId: acc.id, status: 'pending', amount: null, questionMessageId: 11 }),
-      tx({ accountId: acc.id, status: 'pending', amount: null, questionMessageId: 12 }),
-    ]);
-    expect((await repo.latestPending())?.id).toBe(newer.id);
-    expect((await repo.findPendingByQuestion(12))?.id).toBe(newer.id);
-    expect(await repo.findPendingByQuestion(99)).toBeNull();
+  it('soft-deletes and restores an entry', async () => {
+    const { a } = await withUsers(makeStore());
+    const [cash] = await a.listAccounts();
+    const t = await a.insertTransaction(tx({ accountId: cash.id }));
+    await a.setDeleted(t.id, true);
+    expect(await a.listTransactions({})).toEqual([]);
+    expect((await a.getTransaction(t.id))!.deletedAt).not.toBeNull();
+    await a.setDeleted(t.id, false);
+    expect((await a.listTransactions({})).map((x) => x.id)).toEqual([t.id]);
   });
 
-  it('falls back to the nearest rate either side', async () => {
-    const repo = makeRepo();
-    await repo.putRate('2026-12-24', 12850);
-    await repo.putRate('2026-12-24', 12860.25);
-    await repo.putRate('2026-12-28', 12900);
-    expect(await repo.getRate('2026-12-24')).toBe(12860.25);
-    expect(await repo.getRate('2026-12-25')).toBeNull();
-    expect(await repo.latestRateOnOrBefore('2026-12-25')).toBe(12860.25);
-    expect(await repo.latestRateOnOrBefore('2026-12-23')).toBeNull();
-    expect(await repo.earliestRateAfter('2026-12-24')).toBe(12900);
-    expect(await repo.earliestRateAfter('2026-12-28')).toBeNull();
+  it('updates an entry and returns it', async () => {
+    const { a } = await withUsers(makeStore());
+    const [cash] = await a.listAccounts();
+    const t = await a.insertTransaction(tx({ accountId: cash.id }));
+    expect(await a.updateTransaction(t.id, { amount: 2500, amountUzs: 2500, description: 'More' })).toMatchObject({ id: t.id, amount: 2500, description: 'More' });
   });
 
-  it('stores and deletes bot state', async () => {
-    const repo = makeRepo();
-    await repo.setState('awaiting_edit', { txId: 'x', at: '2026-12-25T10:00:00.000Z' });
-    await repo.setState('awaiting_edit', { txId: 'y', at: '2026-12-25T10:01:00.000Z' });
-    expect(await repo.getState('awaiting_edit')).toEqual({ txId: 'y', at: '2026-12-25T10:01:00.000Z' });
-    await repo.setState('awaiting_edit', null);
-    expect(await repo.getState('awaiting_edit')).toBeNull();
+  it('counts entries in total and since a time', async () => {
+    const { a } = await withUsers(makeStore());
+    const [cash] = await a.listAccounts();
+    const before = new Date(Date.now() - 1000).toISOString();
+    const t = await a.insertTransaction(tx({ accountId: cash.id }));
+    await a.insertTransaction(tx({ accountId: cash.id }));
+    await a.setDeleted(t.id, true);
+    expect(await a.countTransactions()).toBe(2);
+    expect(await a.countCreatedSince(before)).toBe(2);
+    expect(await a.countCreatedSince(new Date(Date.now() + 60000).toISOString())).toBe(0);
+  });
+
+  it('erases one user completely and leaves the other alone', async () => {
+    const store = makeStore();
+    const { a, b } = await withUsers(store);
+    const [cashA] = await a.listAccounts();
+    const [cashB] = await b.listAccounts();
+    await a.insertTransaction(tx({ accountId: cashA.id }));
+    await b.insertTransaction(tx({ accountId: cashB.id }));
+    await store.eraseUser(A.id);
+    expect(await store.getUser(A.id)).toBeNull();
+    expect(await a.listAccounts()).toEqual([]);
+    expect(await a.listCategories()).toEqual([]);
+    expect(await a.countTransactions()).toBe(0);
+    expect(await b.countTransactions()).toBe(1);
+    expect(await b.listAccounts()).toHaveLength(5);
+    await store.createUser(A, SEED_ACCOUNTS, SEED_CATEGORIES);
+    expect(await store.ledger(A.id).listAccounts()).toHaveLength(5);
+  });
+
+  it('stores and looks up rates', async () => {
+    const store = makeStore();
+    await store.putRate('2026-12-20', 12800);
+    await store.putRate('2026-12-24', 12850);
+    await store.putRate('2026-12-24', 12860);
+    expect(await store.getRate('2026-12-24')).toBe(12860);
+    expect(await store.latestRateOnOrBefore('2026-12-22')).toBe(12800);
+    expect(await store.earliestRateAfter('2026-12-21')).toBe(12860);
+    expect(await store.getRate('2026-12-01')).toBeNull();
   });
 });

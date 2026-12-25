@@ -1,11 +1,16 @@
 export type Currency = 'UZS' | 'USD';
 export type TxType = 'expense' | 'income' | 'transfer';
-export type TxStatus = 'saved' | 'pending' | 'review';
 export type AccountKind = 'spending' | 'savings' | 'investment';
-export type PostSource = 'channel' | 'private' | 'import';
-export type PostKind = 'text' | 'voice' | 'photo';
 
 /** Dates are YYYY-MM-DD strings; timestamps are ISO strings. */
+export interface User {
+  /** Telegram user id. */
+  id: number;
+  firstName: string;
+  onboarded: boolean;
+  createdAt: string;
+}
+
 export interface Account {
   id: string;
   name: string;
@@ -27,24 +32,13 @@ export interface Category {
   sort: number;
 }
 
-export interface Post {
-  id: string;
-  source: PostSource;
-  chatId: number;
-  messageId: number;
-  kind: PostKind;
-  text: string | null;
-  fileId: string | null;
-  postedAt: string;
-}
-
 export interface Transaction {
   id: string;
-  postId: string | null;
   type: TxType;
-  amount: number | null;
+  amount: number;
   currency: Currency;
-  amountUzs: number | null;
+  /** Value in UZS on the entry's date. */
+  amountUzs: number;
   rate: number | null;
   accountId: string;
   toAccountId: string | null;
@@ -53,10 +47,6 @@ export interface Transaction {
   categoryId: string | null;
   description: string;
   occurredOn: string;
-  status: TxStatus;
-  manuallyEdited: boolean;
   deletedAt: string | null;
-  imported: boolean;
-  questionMessageId: number | null;
   createdAt: string;
 }

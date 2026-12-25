@@ -1,52 +1,14 @@
-import type { PostSource } from '../../shared/types';
-import type { Env } from '../env';
+export type WebAppButton = { text: string; web_app: { url: string } };
+export type Send = (chatId: number, text: string, keyboard: WebAppButton[][]) => Promise<unknown>;
 
-export interface PostJob {
-  kind: 'post';
-  source: PostSource;
-  chatId: number;
-  messageId: number;
-  edited: boolean;
-  /** unix seconds */
-  date: number;
-  text: string | null;
-  photo: { fileId: string; width: number; height: number }[] | null;
-  voice: { fileId: string; duration: number } | null;
-}
-export type Job = PostJob | { kind: 'retry'; postId: string };
+export const WELCOME = (name: string) =>
+  `Hi ${name || 'there'}. Expenses & Income keeps track of what you earn, spend and save, in so'm and dollars. Tap Open app to start. Your entries are private to you.`;
 
+/** The bot has one job: point people to the Mini App. Only private chats get an answer. */
 /* eslint-disable @typescript-eslint/no-explicit-any -- raw Telegram update objects */
-export function toPostJob(msg: any, source: PostSource, edited: boolean): PostJob {
-  return {
-    kind: 'post',
-    source,
-    chatId: msg.chat.id,
-    messageId: msg.message_id,
-    edited,
-    date: msg.date,
-    text: msg.text ?? msg.caption ?? null,
-    photo: Array.isArray(msg.photo) ? msg.photo.map((p: any) => ({ fileId: p.file_id, width: p.width, height: p.height })) : null,
-    voice: msg.voice ? { fileId: msg.voice.file_id, duration: msg.voice.duration } : null,
-  };
-}
-
-export async function handleUpdate(
-  update: any,
-  env: Env,
-  deps: { enqueue: (job: Job) => Promise<void>; onPrivate: (msg: any) => Promise<void>; onCallback: (cb: any) => Promise<void> },
-): Promise<void> {
-  const channelId = Number(env.CHANNEL_ID);
-  const ownerId = Number(env.OWNER_ID);
-  const post = update.channel_post ?? update.edited_channel_post;
-  if (post) {
-    if (post.chat?.id === channelId) await deps.enqueue(toPostJob(post, 'channel', Boolean(update.edited_channel_post)));
-    return;
-  }
-  const msg = update.message;
-  if (msg) {
-    if (msg.chat?.type === 'private' && msg.from?.id === ownerId) await deps.onPrivate(msg);
-    return;
-  }
-  const cb = update.callback_query;
-  if (cb && cb.from?.id === ownerId) await deps.onCallback(cb);
+export async function handleUpdate(update: any, appUrl: string, send: Send): Promise<void> {
+  const msg = update?.message;
+  if (!msg || msg.chat?.type !== 'private' || typeof msg.chat.id !== 'number') return;
+  const name = typeof msg.from?.first_name === 'string' ? msg.from.first_name.slice(0, 64) : '';
+  await send(msg.chat.id, WELCOME(name), [[{ text: 'Open app', web_app: { url: appUrl } }]]);
 }

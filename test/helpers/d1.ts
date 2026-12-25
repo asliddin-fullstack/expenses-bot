@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
 type Param = string | number | null;
 
-/** The slice of Cloudflare's D1 API that D1Repo uses, backed by Node's built-in SQLite. */
+/** The slice of Cloudflare's D1 API that D1Store uses, backed by Node's built-in SQLite. */
 class Stmt {
   constructor(
     private db: DatabaseSync,
@@ -28,11 +28,11 @@ class Stmt {
   }
 }
 
-/** A fresh in-memory database with the real migration applied. */
+/** A fresh in-memory database with every real migration applied in order. */
 export function testD1(): D1Database {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');
-  db.exec(readFileSync('migrations/0001_init.sql', 'utf8'));
+  for (const f of readdirSync('migrations').filter((n) => n.endsWith('.sql')).sort()) db.exec(readFileSync(`migrations/${f}`, 'utf8'));
   const d1 = {
     prepare: (sql: string) => new Stmt(db, sql),
     batch: async (stmts: Stmt[]) => {

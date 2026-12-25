@@ -10,7 +10,7 @@ export interface AccountBalance {
   gain: number | null;
 }
 
-const counts = (t: Transaction) => t.status === 'saved' && !t.deletedAt;
+const counts = (t: Transaction) => !t.deletedAt;
 const round = (n: number, currency: Account['currency']) => (currency === 'USD' ? Math.round(n * 100) / 100 : Math.round(n));
 
 export function accountBalances(accounts: Account[], txs: Transaction[]): AccountBalance[] {

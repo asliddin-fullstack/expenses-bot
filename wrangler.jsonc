@@ -1,6 +1,5 @@
-// Cloudflare Worker for the Expenses & Income bot and Mini App.
-// Secrets (npx wrangler secret put ...): TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET,
-// OWNER_ID, CHANNEL_ID, ANTHROPIC_API_KEY, ELEVENLABS_API_KEY. The database is the D1 binding DB.
+// Cloudflare Worker for the Expenses & Income Mini App and its bot.
+// Secrets (npx wrangler secret put ...): TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET. The database is the D1 binding DB.
 {
   "name": "expenses-bot",
   "main": "src/worker/index.ts",
@@ -8,16 +7,6 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   "d1_databases": [{ "binding": "DB", "database_name": "expenses", "database_id": "d6f1bbde-0047-48bf-8d18-92d134011e94" }],
-  "queues": {
-    "producers": [{ "queue": "expenses-posts", "binding": "POSTS" }],
-    // One post at a time: keeps each run under the free plan's 50 subrequests and stops
-    // two deliveries of the same post from being processed at once.
-    "consumers": [
-      { "queue": "expenses-posts", "max_batch_size": 1, "max_concurrency": 1, "max_retries": 6, "dead_letter_queue": "expenses-posts-dlq" }
-    ]
-  },
-  // Sunday 20:00 Asia/Tashkent: weekly summary.
-  "triggers": { "crons": ["0 15 * * SUN"] },
   "assets": {
     "directory": "dist/app",
     "binding": "ASSETS",

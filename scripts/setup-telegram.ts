@@ -32,10 +32,11 @@ async function main() {
     await call(token, 'setWebhook', {
       url: `${url}/telegram/webhook`,
       secret_token: secret,
-      allowed_updates: ['channel_post', 'edited_channel_post', 'message', 'callback_query'],
+      allowed_updates: ['message'],
+      drop_pending_updates: true,
     }),
-    await call(token, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'Open', web_app: { url: `${url}/` } } }),
-    await call(token, 'setMyCommands', { commands: [{ command: 'start', description: 'How to use this bot' }] }),
+    await call(token, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'Open app', web_app: { url: `${url}/` } } }),
+    await call(token, 'setMyCommands', { commands: [{ command: 'start', description: 'Open the app' }] }),
   ];
   process.exit(results.every(Boolean) ? 0 : 1);
 }

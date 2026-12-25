@@ -1,47 +1,25 @@
 import { handleApi } from './api/routes';
-import { handleCallback } from './bot/callbacks';
-import { handlePrivate } from './bot/private';
-import { devRepo } from './db/dev-seed';
-import type { MemoryRepo } from './db/memory-repo';
-import { makeBotDeps, makeDeps } from './deps';
+import { DEV_USER, devStore } from './db/dev-seed';
+import { D1Store } from './db/d1-repo';
+import type { MemoryStore } from './db/memory-repo';
 import type { Env } from './env';
-import { tashkentDate } from './pipeline/process-post';
-import { handleQueueMessage } from './queue';
-import { sendWeeklySummary } from './summary';
-import { handleUpdate, type Job } from './telegram/webhook';
+import { usdRate } from './rates';
+import { TelegramApi } from './telegram/api';
+import { handleUpdate } from './telegram/webhook';
 
 /** Dev only (DEV_FAKE_USER=1): sample data kept in memory. */
-let devData: Promise<MemoryRepo> | undefined;
+let devData: Promise<MemoryStore> | undefined;
+
+/** Today in Tashkent (UTC+5), as YYYY-MM-DD. */
+export const tashkentDate = (d: Date) => new Date(d.getTime() + 5 * 3600000).toISOString().slice(0, 10);
 
 async function webhook(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   if (req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.TELEGRAM_WEBHOOK_SECRET) return new Response('unauthorized', { status: 401 });
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw Telegram update
-  const update: any = await req.json().catch(() => null);
+  const update = await req.json().catch(() => null);
   if (!update) return new Response('bad request', { status: 400 });
-  const bot = makeBotDeps(env);
-  const enqueue = bot.enqueue;
-  if (update.channel_post || update.edited_channel_post) {
-    try {
-      await handleUpdate(update, env, { enqueue, onPrivate: async () => {}, onCallback: async () => {} });
-      return new Response('ok');
-    } catch (e) {
-      console.error('webhook enqueue', e);
-      return new Response('enqueue failed', { status: 500 });
-    }
-  }
-  ctx.waitUntil(
-    handleUpdate(update, env, {
-      enqueue,
-      onPrivate: (msg) => handlePrivate(msg, bot),
-      onCallback: (cb) => handleCallback(cb, bot),
-    }).catch(async (e) => {
-      console.error('webhook', e);
-      if (update.message || update.callback_query) {
-        const reason = (e instanceof Error ? e.message : String(e)).slice(0, 150);
-        await bot.tg.sendMessage(bot.ownerId, `Something went wrong: ${reason}. Please try again.`).catch(() => {});
-      }
-    }),
-  );
+  const tg = new TelegramApi(env.TELEGRAM_BOT_TOKEN);
+  const appUrl = `${new URL(req.url).origin}/`;
+  ctx.waitUntil(handleUpdate(update, appUrl, (chat, text, keyboard) => tg.sendMessage(chat, text, keyboard)).catch((e) => console.error('webhook', e)));
   return new Response('ok');
 }
 
@@ -51,27 +29,15 @@ export default {
     if (req.method === 'POST' && url.pathname === '/telegram/webhook') return webhook(req, env, ctx);
     if (url.pathname.startsWith('/api/')) {
       const dev = env.DEV_FAKE_USER === '1';
-      const deps = makeDeps(env);
+      const store = dev ? await (devData ??= devStore()) : new D1Store(env.DB);
       return handleApi(req, {
-        repo: dev ? await (devData ??= devRepo()) : deps.repo,
+        store,
         botToken: env.TELEGRAM_BOT_TOKEN,
-        ownerId: deps.ownerId,
-        channelId: deps.channelId,
-        rate: dev ? async () => 12850 : deps.rate,
+        rate: dev ? async () => 12850 : (date) => usdRate(store, date),
         today: () => tashkentDate(new Date()),
-        devFakeUser: dev,
+        devUser: dev ? DEV_USER : undefined,
       });
     }
     return env.ASSETS.fetch(req);
   },
-
-  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
-    const deps = makeDeps(env);
-    await sendWeeklySummary(deps);
-  },
-
-  async queue(batch: MessageBatch<Job>, env: Env): Promise<void> {
-    const deps = makeDeps(env);
-    for (const message of batch.messages) await handleQueueMessage(message, deps);
-  },
-} satisfies ExportedHandler<Env, Job>;
+} satisfies ExportedHandler<Env>;

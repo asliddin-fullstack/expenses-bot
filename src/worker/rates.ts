@@ -1,4 +1,4 @@
-import type { Repo } from './db/repo';
+import type { RateStore } from './db/repo';
 
 export type FetchUrl = (url: string) => Promise<Response>;
 
@@ -12,7 +12,7 @@ const today = () => new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10
  * Official CBU USD→UZS rate for a date, cached in the repo. If CBU fails: the latest cached rate
  * on or before the date, else the nearest later one, else FALLBACK_USD_UZS. Never throws.
  */
-export async function usdRate(repo: Repo, date: string, fetchFn: FetchUrl = (u) => fetch(u, { signal: AbortSignal.timeout(TIMEOUT_MS) })): Promise<number> {
+export async function usdRate(repo: RateStore, date: string, fetchFn: FetchUrl = (u) => fetch(u, { signal: AbortSignal.timeout(TIMEOUT_MS) })): Promise<number> {
   const cached = await repo.getRate(date).catch(() => null);
   if (cached !== null) return cached;
   try {
