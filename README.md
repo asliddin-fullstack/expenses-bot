@@ -1,64 +1,161 @@
 # Expenses & Income bot
 
-A Telegram bot and Mini App for the "Expenses & Income" channel.
+A Telegram bot and Mini App that turn the posts in a personal "Expenses & Income" channel into a ledger. A post can be typed text in any language, a voice message or a photo of a receipt. The bot reads it, saves one or more entries in English, and confirms in a private chat. The Mini App shows balances, net worth and monthly spending, and every entry can be edited there.
 
-- Post in the channel the way you already do: typed text in any language, a voice message, or a photo of a receipt or a purchase.
-- The bot reads each post, turns it into one or more entries in English (amount, currency, category, account, date) and sends a confirmation to your private chat with Edit and Delete buttons.
-- If an amount is missing it asks "How much was it?". Reply with a number such as `30k`, `45 ming` or `$20`.
-- Editing a channel post updates its entries. If you changed those entries by hand, the bot asks before replacing them.
-- Every Sunday at 20:00 (Tashkent) you get a short weekly summary.
-- The Mini App (menu button in the bot chat) shows money available now, net worth, the month's income and spending by category, every entry with search and filters, and your accounts and categories. Everything there can be edited.
+It is built for one person. Only the owner's Telegram account and channel are accepted, and everything else is ignored.
 
-How it is built: one Cloudflare Worker (Telegram webhook, a queue for the slow work, the Mini App and its API), a Cloudflare D1 (SQLite) database that only the Worker can reach, Claude Opus 5.5 for reading posts and photos, and ElevenLabs Scribe for voice messages. Only your Telegram account and your channel are accepted; everyone else is ignored.
+| | |
+|---|---|
+| Runtime | One Cloudflare Worker: Telegram webhook, queue consumer, weekly cron, Mini App and its API |
+| Database | Cloudflare D1 (SQLite), reachable only through the Worker's binding. There is no database key. |
+| Reading posts | Claude Opus 5.5 (`claude-opus-5-5`), structured JSON output, low effort, server-side refusal fallback |
+| Voice | ElevenLabs Scribe v2 speech to text |
+| Mini App | React 19 + Vite, served as static assets by the same Worker |
+| Tests | Vitest, 134 tests, no network access |
+| Language | TypeScript, strict mode, throughout |
 
-## Setup
+## What it does
 
-You need a Cloudflare account, an Anthropic Console account and an ElevenLabs account.
+- **Any input.** `obed 45 ming`, `taxi 30k`, `зарплата 12 млн`, `$20 coffee`, a voice note, or a receipt photo. Results are stored in English.
+- **One post, many entries.** "lunch 45k and taxi 20k" becomes two entries.
+- **Confirmation.** Each post gets a confirmation in the bot chat with Edit and Delete buttons. Edit takes a plain-language instruction ("make it 50k, card").
+- **Missing amounts.** When an amount is missing, the bot asks "How much was it?". The answer can be `45000`, `45 ming`, `45.000` or `$20`.
+- **Edited posts.** Editing a channel post updates its entries. If those entries were changed by hand, the bot asks before replacing them.
+- **Two currencies.** UZS and USD. Each entry also stores its UZS value at the Central Bank of Uzbekistan rate for that day.
+- **Accounts.** Cash, card, savings and investments, with opening balances. Transfers between them count as neither income nor spending.
+- **Weekly summary.** Every Sunday at 20:00 Tashkent time.
+- **Import.** Old posts can be brought in from a Telegram Desktop export.
 
-1. **Bot.** In Telegram, open @BotFather, send `/newbot`, and keep the token it gives you.
-2. **Channel.** Add the bot to your channel as an administrator. Telegram only sends channel posts to bots that are admins. It needs no special rights beyond that.
-3. **Your ids.** Send `/start` to your new bot. Then open `https://api.telegram.org/bot<token>/getUpdates` in a browser:
-   - `OWNER_ID` is `message.from.id` of your `/start` message.
-   - `CHANNEL_ID` is `channel_post.chat.id` after you post anything in the channel (it starts with `-100`).
-   Do this before step 8: once the webhook is set, `getUpdates` stops returning anything.
-4. **Keys.** Create an API key in the Anthropic Console (console.anthropic.com) and one in ElevenLabs (Developers, API keys; it needs Speech to Text access).
-5. **Database.** `npx wrangler d1 create expenses`, put the `database_id` it prints into `wrangler.jsonc` and `scripts/remote-db.jsonc`, then `npx wrangler d1 migrations apply expenses --remote`. No key is needed: the Worker reaches it through its `DB` binding.
-6. **Secrets.** Pick a random webhook secret (letters and digits, for example from `openssl rand -hex 32`). Then:
+## How it works
+
+```mermaid
+flowchart LR
+  TG[Telegram] -- webhook --> W[Worker fetch]
+  W -- channel post --> Q[(Queue expenses-posts)]
+  Q --> C[Worker queue consumer]
+  C -- voice --> EL[ElevenLabs Scribe]
+  C -- text, transcript, photo --> AI[Claude Opus 5.5]
+  C --> DB[(D1)]
+  C -- confirmation --> TG
+  W -- private chat, buttons --> B[bot handlers] --> DB
+  MA[Mini App] -- /api with initData --> W --> DB
+  CRON[Cron, Sunday] --> S[weekly summary] --> TG
+  Q -. after 6 retries .-> DLQ[(Dead-letter queue)]
+```
+
+What happens to a channel post:
+
+1. **Webhook.** Telegram calls `/telegram/webhook`. The Worker checks the `X-Telegram-Bot-Api-Secret-Token` header and the chat id, then puts the post on the queue. It answers Telegram only after the queue accepted it, so a failed enqueue makes Telegram resend the post instead of losing it.
+2. **Queue.** The queue consumer handles one post at a time (`max_concurrency: 1`). That keeps each run within the free plan's subrequest limit and stops two deliveries of the same post from racing each other.
+3. **Pipeline** (`src/worker/pipeline/process-post.ts`):
+   - Store the post, keyed by chat and message id, so a redelivery or an edit updates it instead of duplicating it.
+   - Turn voice into text and send photos as base64 (Telegram file URLs contain the bot token, so they never leave the Worker).
+   - Ask Claude for structured entries.
+   - Resolve accounts and categories, fetch the exchange rate when USD is involved, and save.
+4. **Confirmation.** The bot confirms in the private chat, and asks a question for each entry whose amount is unclear.
+5. **Failures.** A failed run is retried with growing delays. After the third attempt the owner gets a message with a Retry button. If even that message cannot be sent, the job is kept for a later retry rather than dropped.
+
+## Design decisions
+
+The full design is in [`docs/superpowers/specs/2026-12-21-expenses-bot-design.md`](docs/superpowers/specs/2026-12-21-expenses-bot-design.md) and the task-by-task plan in [`docs/superpowers/plans/2026-12-24-expenses-bot.md`](docs/superpowers/plans/2026-12-24-expenses-bot.md). The calls most worth reviewing:
+
+- **Never guess an amount.** If Claude marks an entry as uncertain, or an amount is missing, zero or negative, the entry is saved as `pending` or `review`. It is left out of every total until the owner answers or fixes it.
+- **Balances are money actually held.** Each account has an opening balance and a date. A balance is the opening amount plus entries after that date. Transfers move money between accounts and are not spending. Savings and investment accounts count toward net worth but not "available now".
+- **Currencies stay separate.** An entry is booked in its own currency on an account in that currency. When the currencies differ (buying dollars with sums), the destination amount is stored or asked for, never assumed.
+- **Rates never block saving.** The fallback order is: the cached rate for the date, then the CBU API (5 s timeout), then the nearest cached rate before or after the date, then a built-in approximate rate. Future dates are not cached.
+- **One storage interface.** `Repo` (`src/worker/db/repo.ts`) has two implementations: `MemoryRepo` for tests and local development, and `D1Repo` in production. Both pass the same test suite (`test/db/repo.test.ts`). The D1 version runs it against Node's built-in SQLite with the real migration applied.
+- **Security.**
+  - The webhook needs the secret header.
+  - Every `/api` call carries Telegram `initData`, which is checked with HMAC-SHA256 and rejected after 24 hours. The user id must equal `OWNER_ID`.
+  - All secrets are Worker secrets. `.dev.vars` is git-ignored.
+  - `DEV_FAKE_USER=1` turns the sign-in check off for local work only. It is never in `wrangler.jsonc`, and the import script refuses to run while it is set.
+
+## Project layout
+
+```
+src/
+  worker/
+    index.ts            fetch, queue and scheduled handlers
+    queue.ts            retry policy and failure notices
+    pipeline/           process-post.ts (post -> entries), confirm.ts (messages)
+    ai/                 extract.ts (Claude prompt + JSON schema), transcribe.ts (Scribe)
+    bot/                private chat replies and inline-button callbacks
+    api/routes.ts       Mini App API: overview, transactions, accounts, categories
+    telegram/           Bot API client, webhook parsing, initData check
+    db/                 Repo interface, D1Repo, MemoryRepo, seed and dev sample data
+    money.ts            amount parsing ("45 ming", "1,5 млн", "$20") and conversion
+    balances.ts         balances, available now, net worth
+    rates.ts            USD/UZS rate with fallbacks
+    summary.ts          weekly summary text
+  app/                  Mini App: screens, SVG icons, donut chart
+  shared/               types and number parsing used by both sides
+migrations/             D1 schema and starting accounts and categories
+scripts/                find-ids, setup-telegram, import-history
+test/                   mirrors src/; helpers/ has fakes and the SQLite stand-in for D1
+```
+
+## Where to start reading
+
+1. `src/worker/pipeline/process-post.ts`, the core: how a post becomes entries and what counts as unclear.
+2. `src/worker/ai/extract.ts`, the prompt and output schema sent to Claude.
+3. `src/worker/money.ts` and `src/worker/balances.ts`, which handle the money.
+4. `src/worker/queue.ts` and `src/worker/index.ts`, for failure handling.
+5. `test/review-fixes.test.ts`, regression tests for the issues the final review found, one per issue.
+
+## Tests
+
+```
+npm test            # 134 tests
+npm run typecheck
+npm run build:app
+```
+
+Tests never call Telegram, Claude, ElevenLabs or the CBU. Each of those is injected and faked in `test/helpers/fakes.ts`. The work followed test-driven development: each fix in `test/review-fixes.test.ts` was written as a failing test first.
+
+## Known limitations
+
+These were found in review and deliberately left for later. None of them changes a saved amount.
+
+- A date Claude returns in an invalid format becomes today.
+- Renaming the "Other" category leaves posts with no clear category uncategorised instead of filed under it.
+- Editing an uncertain entry in the app marks it saved without a "check this" label.
+- Switching an entry between expense and income keeps its old category.
+- The bot's Edit instruction cannot move an entry to a hidden account or category.
+- Video notes, image files sent as documents and service messages are not handled specially.
+- An edited post whose text did not change is still read again.
+- On a slow connection, the Entries screen can briefly show an older search result.
+- A photo album becomes one post per photo.
+
+## Running your own copy
+
+You need a Cloudflare account, an Anthropic Console account with API credits, and an ElevenLabs account. Voice messages need the ElevenLabs key; text and photos work without it.
+
+1. **Bot.** In Telegram, send `/newbot` to @BotFather and keep the token. Add the bot to your channel as an administrator. Telegram only sends channel posts to admins, and no extra rights are needed.
+2. **Install.** `npm install`, then `npx wrangler login`.
+3. **Database and queues.**
    ```
-   npm install
-   npx wrangler login
+   npx wrangler d1 create expenses        # put the database_id into wrangler.jsonc and scripts/remote-db.jsonc
+   npx wrangler d1 migrations apply expenses --remote
    npx wrangler queues create expenses-posts
    npx wrangler queues create expenses-posts-dlq
-   npx wrangler secret put TELEGRAM_BOT_TOKEN
-   npx wrangler secret put TELEGRAM_WEBHOOK_SECRET
-   npx wrangler secret put OWNER_ID
-   npx wrangler secret put CHANNEL_ID
-   npx wrangler secret put ANTHROPIC_API_KEY
-   npx wrangler secret put ELEVENLABS_API_KEY
    ```
-   Also copy `.dev.vars.example` to `.dev.vars` and fill in the same values. The scripts below read it. It is git-ignored; never commit it.
-7. **Deploy.** `npm run deploy`. Note the `https://expenses-bot.<name>.workers.dev` address it prints.
-8. **Connect Telegram.** `npx tsx scripts/setup-telegram.ts https://expenses-bot.<name>.workers.dev`. It sets the webhook, the Open menu button and the `/start` command, and prints `ok` for each.
-9. **Accounts.** Open the Mini App, go to Accounts, and set each account's opening balance and the date it was true on. Rename, hide or add accounts as you like. The account marked default is used when a post names none.
+4. **Secrets.**
+   - Copy `.dev.vars.example` to `.dev.vars` and fill in `TELEGRAM_BOT_TOKEN`, `ANTHROPIC_API_KEY` and `ELEVENLABS_API_KEY`.
+   - Pick a random `TELEGRAM_WEBHOOK_SECRET` (for example `openssl rand -hex 32`) and save each value with `npx wrangler secret put <NAME>`.
+5. **Your ids.** Run `npx tsx scripts/find-ids.ts`, then press Start in the bot chat and post in the channel. The script picks up your id and the channel id, writes them to `.dev.vars`, and saves the token and both ids as secrets. Run it before the next step: once a webhook is set, Telegram no longer answers `getUpdates`.
+6. **Deploy and connect.** Run `npm run deploy`, then `npx tsx scripts/setup-telegram.ts https://expenses-bot.<name>.workers.dev`. The second command sets the webhook, the menu button that opens the Mini App, and the `/start` command.
+7. **Accounts.** In the Mini App, set each account's opening balance and the date it was true on.
 
-Test it: post `obed 45 ming` in the channel. A confirmation should arrive in the bot chat within a few seconds. To watch the logs, run `npx wrangler tail`.
+Test it by posting `obed 45 ming` in the channel. A confirmation should arrive within a few seconds. To watch the logs, run `npx wrangler tail`.
 
-## Importing old posts
+### Importing old posts
 
-1. In Telegram Desktop, open the channel, choose Export chat history, tick Photos and Voice messages, and pick the JSON format.
-2. Make sure `.dev.vars` holds the real secrets (and no `DEV_FAKE_USER` line).
-3. Run `npx tsx scripts/import-history.ts "<path to the export folder>"`.
+Export the channel from Telegram Desktop as JSON, including photos and voice messages. Then run `npx tsx scripts/import-history.ts "<export folder>"`. Posts go through the same pipeline one at a time, with no confirmations. At the end you get a report: posts read, entries saved, entries to review, posts with nothing found, and failures with reasons. Running it again skips posts already imported. Import only posts from before the bot joined, or they are counted twice.
 
-Posts are imported one at a time. At the end you get a report: posts read, entries saved, entries that need review, posts with no transaction found, and failures with the reason. Entries whose amount was unclear are not counted until you fix them in the Mini App, where they appear under "Needs your attention". Running the import again skips posts that were already imported. Import only posts from before the bot was added, or they will be counted twice.
+### Local development
 
-## Development
+Put `DEV_FAKE_USER=1` in `.dev.vars`, then run `npm run build:app` and `npm run dev`, and open `http://localhost:8787`. The API serves sample data from memory and skips the Telegram sign-in check. Never set this flag on the deployed Worker.
 
-```
-npm test           # unit tests
-npm run typecheck
-npm run dev        # local Worker on http://localhost:8787
-```
+## Costs
 
-For a local look at the Mini App without Telegram, put `DEV_FAKE_USER=1` in `.dev.vars`, run `npm run build:app` and `npm run dev`, and open `http://localhost:8787`. The API then serves sample data from memory and skips the Telegram sign-in check. Never set `DEV_FAKE_USER` as a secret on the deployed Worker: it turns the sign-in check off.
-
-Costs: Cloudflare Workers, Queues and D1 fit in their free plans for one person. Claude costs roughly 1 to 2 US cents per text post and a few cents per photo (Opus 5.5 at low effort). ElevenLabs bills voice by the minute.
+For one person, Cloudflare Workers, Queues and D1 fit in their free plans. Claude costs roughly 1 to 2 US cents per text post and a few cents per photo. ElevenLabs bills voice by the minute.
