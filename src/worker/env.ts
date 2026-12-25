@@ -7,8 +7,7 @@ export interface Env {
   CHANNEL_ID: string;
   ANTHROPIC_API_KEY: string;
   ELEVENLABS_API_KEY: string;
-  SUPABASE_URL: string;
-  SUPABASE_SERVICE_KEY: string;
+  DB: D1Database;
   /** Dev only: accept every Mini App call as the owner. Never set in production. */
   DEV_FAKE_USER?: string;
   POSTS: Queue<Job>;

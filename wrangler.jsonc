@@ -1,12 +1,13 @@
 // Cloudflare Worker for the Expenses & Income bot and Mini App.
 // Secrets (npx wrangler secret put ...): TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET,
-// OWNER_ID, CHANNEL_ID, ANTHROPIC_API_KEY, ELEVENLABS_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_KEY.
+// OWNER_ID, CHANNEL_ID, ANTHROPIC_API_KEY, ELEVENLABS_API_KEY. The database is the D1 binding DB.
 {
   "name": "expenses-bot",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  "d1_databases": [{ "binding": "DB", "database_name": "expenses", "database_id": "d6f1bbde-0047-48bf-8d18-92d134011e94" }],
   "queues": {
     "producers": [{ "queue": "expenses-posts", "binding": "POSTS" }],
     // One post at a time: keeps each run under the free plan's 50 subrequests and stops

@@ -1,0 +1,8 @@
+// Used only by scripts/import-history.ts: gives the local script the live D1 database.
+{
+  "name": "expenses-bot-import",
+  "compatibility_date": "2026-11-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "expenses", "database_id": "d6f1bbde-0047-48bf-8d18-92d134011e94", "remote": true }
+  ]
+}

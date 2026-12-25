@@ -20,6 +20,5 @@ export const TEST_ENV = {
   CHANNEL_ID: '-1001234567890',
   ANTHROPIC_API_KEY: 'x',
   ELEVENLABS_API_KEY: 'x',
-  SUPABASE_URL: 'http://localhost',
-  SUPABASE_SERVICE_KEY: 'x',
+  DB: undefined as unknown as D1Database,
 };

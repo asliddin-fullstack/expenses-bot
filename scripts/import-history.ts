@@ -2,7 +2,7 @@
 /**
  * Imports old channel posts from a Telegram Desktop export (JSON format).
  *   npx tsx scripts/import-history.ts <export-folder>
- * Reads secrets from .dev.vars. Unclear entries are saved as "review" and listed in the Mini App.
+ * Reads secrets from .dev.vars and writes to the live D1 database (needs `npx wrangler login`). Unclear entries are saved as "review" and listed in the Mini App.
  * Running it again skips posts that were already imported.
  */
 import { readFileSync } from 'node:fs';
@@ -107,7 +107,14 @@ async function main() {
   }
   const items = exportToJobs(JSON.parse(readFileSync(`${dir}/result.json`, 'utf8')), dir);
   console.log(`Found ${items.length} posts. Importing one at a time...`);
-  const report = await runImport(items, makeDeps(vars as unknown as Env));
+  const { getPlatformProxy } = await import('wrangler');
+  const proxy = await getPlatformProxy<{ DB: D1Database }>({ configPath: 'scripts/remote-db.jsonc', persist: false });
+  let report: ImportReport;
+  try {
+    report = await runImport(items, makeDeps({ ...vars, DB: proxy.env.DB } as unknown as Env));
+  } finally {
+    await proxy.dispose();
+  }
   console.log('\nDone.');
   console.log(`Posts read: ${report.read}`);
   console.log(`Entries saved: ${report.saved}`);

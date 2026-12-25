@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { applyEdit, extractTransactions } from './ai/extract';
 import type { BotDeps } from './bot/shared';
 import { transcribe } from './ai/transcribe';
-import { SupabaseRepo } from './db/supabase-repo';
+import { D1Repo } from './db/d1-repo';
 import type { Env } from './env';
 import type { PipelineDeps } from './pipeline/process-post';
 import { usdRate } from './rates';
@@ -10,7 +10,7 @@ import { TelegramApi } from './telegram/api';
 
 /** Production dependencies built from Worker bindings. */
 export function makeDeps(env: Env): PipelineDeps & { claude: Anthropic } {
-  const repo = new SupabaseRepo(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY);
+  const repo = new D1Repo(env.DB);
   const tg = new TelegramApi(env.TELEGRAM_BOT_TOKEN);
   const claude = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   return {
