@@ -51,6 +51,7 @@ export const api = {
     if (q.categoryId) p.set('categoryId', q.categoryId);
     return request<Entry[]>('GET', `/api/transactions?${p}`);
   },
+  createEntry: (fields: Partial<Transaction>) => request<Transaction>('POST', '/api/transactions', fields),
   updateEntry: (id: string, patch: Partial<Transaction>) => request<Transaction>('PATCH', `/api/transactions/${id}`, patch),
   deleteEntry: (id: string) => request<void>('DELETE', `/api/transactions/${id}`),
   accounts: () => request<AccountBalance[]>('GET', '/api/accounts'),
@@ -73,6 +74,8 @@ export function shiftMonth(m: string, by: number): string {
   return d.toISOString().slice(0, 7);
 }
 export const thisMonth = () => new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 7);
+/** Today in Tashkent (UTC+5), as YYYY-MM-DD. */
+export const today = () => new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10);
 export const dayLabel = (d: string) => {
   const date = new Date(d + 'T00:00:00Z');
   return date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });

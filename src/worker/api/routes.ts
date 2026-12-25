@@ -81,15 +81,15 @@ const CATEGORY_RULES = {
   sort: isNum,
 };
 
-async function patchTransaction(deps: ApiDeps, id: string, body: Body): Promise<Transaction> {
-  const tx = await deps.repo.getTransaction(id);
-  if (!tx || tx.deletedAt) throw new HttpError(404, 'not found');
+/** Validates a patch against base and fills in everything derived: currencies, rate, UZS value, status. */
+async function settle(deps: ApiDeps, base: Omit<Transaction, 'id' | 'createdAt'>, body: Body) {
   const patch = pick<Transaction>(body, TX_RULES);
   const accounts = await deps.repo.listAccounts();
   const categories = await deps.repo.listCategories();
   for (const key of ['accountId', 'toAccountId'] as const) if (patch[key] && !accounts.some((a) => a.id === patch[key])) throw new HttpError(400, `invalid ${key}`);
   if (patch.categoryId && !categories.some((c) => c.id === patch.categoryId)) throw new HttpError(400, 'invalid categoryId');
-  const next = { ...tx, ...patch };
+  const next = { ...base, ...patch };
+  if (!accounts.some((a) => a.id === next.accountId)) throw new HttpError(400, 'invalid accountId');
   if (next.type === 'transfer') next.categoryId = null;
   else Object.assign(next, { toAccountId: null, toAmount: null, toCurrency: null });
   // Arriving money is kept in the destination account's own currency.
@@ -102,9 +102,31 @@ async function patchTransaction(deps: ApiDeps, id: string, body: Body): Promise<
   next.rate = next.amount !== null && usdInvolved ? await deps.rate(next.occurredOn) : null;
   next.amountUzs = next.amount === null ? null : next.currency === 'USD' ? Math.round(next.amount * next.rate!) : next.amount;
   const complete = next.amount !== null && (next.type !== 'transfer' || (next.toAccountId !== null && next.toAmount !== null));
-  next.status = complete ? 'saved' : tx.imported ? 'review' : 'pending';
-  const { id: _id, createdAt: _c, ...fields } = next;
-  return deps.repo.updateTransaction(id, { ...fields, manuallyEdited: true });
+  next.status = complete ? 'saved' : next.imported ? 'review' : 'pending';
+  return { ...next, manuallyEdited: true };
+}
+
+async function patchTransaction(deps: ApiDeps, id: string, body: Body): Promise<Transaction> {
+  const tx = await deps.repo.getTransaction(id);
+  if (!tx || tx.deletedAt) throw new HttpError(404, 'not found');
+  const { id: _id, createdAt: _c, ...base } = tx;
+  return deps.repo.updateTransaction(id, await settle(deps, base, body));
+}
+
+/** An entry typed into the Mini App: no channel post behind it, and it must have an amount. */
+async function createTransaction(deps: ApiDeps, body: Body): Promise<Transaction> {
+  if (!body || typeof body !== 'object' || !isPos(body.amount)) throw new HttpError(400, 'invalid amount');
+  const accounts = await deps.repo.listAccounts();
+  const account = accounts.find((a) => a.isDefault) ?? accounts[0];
+  const base: Omit<Transaction, 'id' | 'createdAt'> = {
+    postId: null, type: 'expense', amount: null, currency: account.currency, amountUzs: null, rate: null,
+    accountId: account.id, toAccountId: null, toAmount: null, toCurrency: null, categoryId: null,
+    description: '', occurredOn: deps.today(), status: 'pending', manuallyEdited: true, deletedAt: null,
+    imported: false, questionMessageId: null,
+  };
+  const { deletedAt: _d, ...fields } = await settle(deps, base, body);
+  const [created] = await deps.repo.insertTransactions([fields]);
+  return created;
 }
 
 async function route(req: Request, deps: ApiDeps): Promise<Response> {
@@ -145,6 +167,7 @@ async function route(req: Request, deps: ApiDeps): Promise<Response> {
       const links = new Map((await deps.repo.getPosts(postIds)).map((p) => [p.id, p.source === 'channel' ? `https://t.me/c/${channel}/${p.messageId}` : null]));
       return json(list.map((t) => ({ ...t, postLink: (t.postId && links.get(t.postId)) || null })));
     }
+    if (method === 'POST' && !id) return json(await createTransaction(deps, await body()), 201);
     if (method === 'PATCH' && id) return json(await patchTransaction(deps, id, await body()));
     if (method === 'DELETE' && id) {
       const tx = await deps.repo.getTransaction(id);

@@ -109,3 +109,41 @@ describe('handleApi', () => {
     expect((await call('GET', '/api/nothing')).status).toBe(404);
   });
 });
+
+describe('handleApi adding entries by hand', () => {
+  it('saves a new expense and counts it in the overview', async () => {
+    const { call, repo, cash, cats } = await setup();
+    const res = await call('POST', '/api/transactions', { type: 'expense', amount: 30000, currency: 'UZS', accountId: cash.id, categoryId: cats[0].id, description: 'Lunch with Ali', occurredOn: '2026-12-24' });
+    expect(res.status).toBe(201);
+    const created = await res.json();
+    expect(created).toMatchObject({ type: 'expense', amount: 30000, amountUzs: 30000, status: 'saved', manuallyEdited: true, postId: null, imported: false, description: 'Lunch with Ali' });
+    expect(await repo.getTransaction(created.id)).toMatchObject({ amount: 30000 });
+    expect((await (await call('GET', '/api/overview?month=2026-12')).json()).expense).toBe(45000 + 30000);
+  });
+
+  it('defaults to today and the default account, and converts dollars', async () => {
+    const { call, cash } = await setup();
+    const created = await (await call('POST', '/api/transactions', { amount: 12.5, currency: 'USD', description: 'Spotify' })).json();
+    expect(created).toMatchObject({ type: 'expense', occurredOn: '2026-12-24', accountId: cash.id, rate: 12850, amountUzs: Math.round(12.5 * 12850) });
+  });
+
+  it('records a transfer between accounts', async () => {
+    const { call, repo, cash } = await setup();
+    const savings = (await repo.listAccounts()).find((a) => a.name === 'Savings')!;
+    const created = await (await call('POST', '/api/transactions', { type: 'transfer', amount: 200000, currency: 'UZS', accountId: cash.id, toAccountId: savings.id, toAmount: 200000, categoryId: null })).json();
+    expect(created).toMatchObject({ type: 'transfer', toAccountId: savings.id, toCurrency: 'UZS', categoryId: null, status: 'saved' });
+  });
+
+  it('refuses an entry without a positive amount or with unknown ids', async () => {
+    const { call, cash } = await setup();
+    expect((await call('POST', '/api/transactions', { description: 'No amount' })).status).toBe(400);
+    expect((await call('POST', '/api/transactions', { amount: 0 })).status).toBe(400);
+    expect((await call('POST', '/api/transactions', { amount: 1000, accountId: 'nope' })).status).toBe(400);
+    expect((await call('POST', '/api/transactions', { amount: 1000, accountId: cash.id, categoryId: 'nope' })).status).toBe(400);
+  });
+
+  it('needs the owner to be signed in', async () => {
+    const { call } = await setup();
+    expect((await call('POST', '/api/transactions', { amount: 1000 }, {})).status).toBe(401);
+  });
+});

@@ -19,9 +19,10 @@ async function webhook(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   const update: any = await req.json().catch(() => null);
   if (!update) return new Response('bad request', { status: 400 });
   const bot = makeBotDeps(env);
+  const enqueue = bot.enqueue;
   if (update.channel_post || update.edited_channel_post) {
     try {
-      await handleUpdate(update, env, { enqueue: async (job) => void (await env.POSTS.send(job)), onPrivate: async () => {}, onCallback: async () => {} });
+      await handleUpdate(update, env, { enqueue, onPrivate: async () => {}, onCallback: async () => {} });
       return new Response('ok');
     } catch (e) {
       console.error('webhook enqueue', e);
@@ -30,7 +31,7 @@ async function webhook(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   }
   ctx.waitUntil(
     handleUpdate(update, env, {
-      enqueue: async (job) => void (await env.POSTS.send(job)),
+      enqueue,
       onPrivate: (msg) => handlePrivate(msg, bot),
       onCallback: (cb) => handleCallback(cb, bot),
     }).catch(async (e) => {

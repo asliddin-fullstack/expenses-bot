@@ -21,6 +21,7 @@ export function EntryEditor({ entry, accounts, categories, onClose, onSaved }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const isNew = !entry.id;
   const cats = categories.filter((c) => c.type === (type === 'income' ? 'income' : 'expense') && (!c.hidden || c.id === categoryId));
   const accs = accounts.filter((a) => !a.hidden || a.id === accountId || a.id === toAccountId);
 
@@ -41,8 +42,10 @@ export function EntryEditor({ entry, accounts, categories, onClose, onSaved }: {
     const a = num(amount);
     const t = num(toAmount);
     if ((a !== null && !(a > 0)) || (t !== null && !(t > 0))) return setError('Amounts must be numbers above zero.');
+    if (isNew && a === null) return setError('Enter the amount.');
+    const save = (fields: Parameters<typeof api.updateEntry>[1]) => (isNew ? api.createEntry(fields) : api.updateEntry(entry.id, fields));
     return run(() =>
-      api.updateEntry(entry.id, {
+      save({
         type, amount: a, currency, accountId, description: description.trim(), occurredOn,
         categoryId: type === 'transfer' ? null : categoryId || null,
         toAccountId: type === 'transfer' ? toAccountId || null : null,
@@ -53,7 +56,7 @@ export function EntryEditor({ entry, accounts, categories, onClose, onSaved }: {
   };
 
   return (
-    <Sheet title="Edit entry" onClose={onClose}>
+    <Sheet title={isNew ? 'Add entry' : 'Edit entry'} onClose={onClose}>
       <div className="seg" role="group" aria-label="Type">
         {(['expense', 'income', 'transfer'] as TxType[]).map((t) => (
           <button key={t} aria-pressed={type === t} onClick={() => setType(t)}>
@@ -63,7 +66,7 @@ export function EntryEditor({ entry, accounts, categories, onClose, onSaved }: {
       </div>
       <div className="pair">
         <Field label={type === 'transfer' ? 'Amount sent' : 'Amount'}>
-          <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="45000" />
+          <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="45000" autoFocus={isNew} />
         </Field>
         <Field label="Currency">
           <select value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}>
@@ -120,11 +123,13 @@ export function EntryEditor({ entry, accounts, categories, onClose, onSaved }: {
       )}
       {error && <p className="error">{error}</p>}
       <div className="actions">
-        <button className="danger" disabled={busy} onClick={() => run(() => api.deleteEntry(entry.id))}>
-          <Icon name="delete" size={18} /> Delete
-        </button>
+        {!isNew && (
+          <button className="danger" disabled={busy} onClick={() => run(() => api.deleteEntry(entry.id))}>
+            <Icon name="delete" size={18} /> Delete
+          </button>
+        )}
         <button className="primary" disabled={busy} onClick={save}>
-          {busy ? 'Saving' : 'Save changes'}
+          {isNew ? (busy ? 'Adding' : 'Add entry') : busy ? 'Saving' : 'Save changes'}
         </button>
       </div>
     </Sheet>

@@ -1,7 +1,7 @@
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Account, Category } from '../shared/types';
-import { api, ApiError, thisMonth, webApp, type Entry } from './api';
+import { api, ApiError, thisMonth, today, webApp, type Entry } from './api';
 import { Icon } from './icons';
 import { Accounts } from './screens/Accounts';
 import { Categories } from './screens/Categories';
@@ -17,6 +17,17 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'accounts', label: 'Accounts', icon: 'wallet' },
   { id: 'categories', label: 'Categories', icon: 'tag' },
 ];
+
+/** A blank entry for the Add form: today, the default account, nothing else filled in. */
+function blankEntry(accounts: Account[]): Entry {
+  const account = accounts.find((a) => a.isDefault) ?? accounts[0];
+  return {
+    id: '', postId: null, type: 'expense', amount: null, currency: account?.currency ?? 'UZS', amountUzs: null, rate: null,
+    accountId: account?.id ?? '', toAccountId: null, toAmount: null, toCurrency: null, categoryId: null, description: '',
+    occurredOn: today(), status: 'pending', manuallyEdited: true, deletedAt: null, imported: false, questionMessageId: null,
+    createdAt: '', postLink: null,
+  };
+}
 
 function App() {
   const [tab, setTab] = useState<Tab>('overview');
@@ -41,6 +52,11 @@ function App() {
         {tab === 'accounts' && <Accounts version={version} onChanged={refresh} />}
         {tab === 'categories' && <Categories categories={categories} onChanged={refresh} />}
       </main>
+      {(tab === 'overview' || tab === 'entries') && (
+        <button className="fab" disabled={!accounts.length} onClick={() => setEditing(blankEntry(accounts))}>
+          <Icon name="plus" size={20} /> Add
+        </button>
+      )}
       <div className="tabs">
         <nav aria-label="Sections">
           {TABS.map((t) => (

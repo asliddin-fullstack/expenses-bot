@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { applyEdit, extractTransactions } from './ai/extract';
 import type { BotDeps } from './bot/shared';
 import { transcribe } from './ai/transcribe';
+import { makeEnqueue } from './ai-off';
 import { D1Repo } from './db/d1-repo';
 import type { Env } from './env';
 import type { PipelineDeps } from './pipeline/process-post';
@@ -33,7 +34,11 @@ export function makeBotDeps(env: Env): BotDeps {
   const deps = makeDeps(env);
   return {
     ...deps,
-    enqueue: async (job) => void (await env.POSTS.send(job)),
+    enqueue: makeEnqueue(
+      env,
+      async (job) => void (await env.POSTS.send(job)),
+      async (text) => void (await deps.tg.sendMessage(deps.ownerId, text)),
+    ),
     applyEdit: (cur, instruction, ctx) => applyEdit(deps.claude, cur, instruction, ctx),
   };
 }
