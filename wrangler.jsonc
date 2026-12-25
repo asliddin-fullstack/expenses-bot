@@ -16,7 +16,7 @@
     ]
   },
   // Sunday 20:00 Asia/Tashkent: weekly summary.
-  "triggers": { "crons": ["0 15 * * 0"] },
+  "triggers": { "crons": ["0 15 * * SUN"] },
   "assets": {
     "directory": "dist/app",
     "binding": "ASSETS",
