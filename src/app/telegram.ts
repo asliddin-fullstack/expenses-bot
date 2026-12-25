@@ -14,6 +14,7 @@ interface Button {
 }
 export interface TelegramWebApp {
   initData: string;
+  initDataUnsafe?: { user?: { language_code?: string } };
   platform: string;
   colorScheme: 'light' | 'dark';
   version: string;

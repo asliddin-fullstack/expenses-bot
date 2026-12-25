@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Transaction, TxType } from '../../shared/types';
 import { parseNumberInput } from '../../shared/number';
-import { api, groupDigits, money, shiftDay, today, type EntryFields } from '../api';
+import { api, groupDigits, money, shiftDay, shortDate, today, type EntryFields } from '../api';
+import { T } from '../i18n';
 import { Icon } from '../icons';
 import { haptic, useMainButton } from '../telegram';
 import { Chips, Field, Segmented, Sheet, type Books } from './common';
 
-const TYPES: { id: TxType; label: string }[] = [
-  { id: 'expense', label: 'Expense' },
-  { id: 'income', label: 'Income' },
-  { id: 'transfer', label: 'Transfer' },
+const types = (): { id: TxType; label: string }[] => [
+  { id: 'expense', label: T.expense },
+  { id: 'income', label: T.income },
+  { id: 'transfer', label: T.transfer },
 ];
 const USAGE_KEY = 'category-usage';
 const usage = (): Record<string, number> => {
@@ -82,11 +83,11 @@ export function EntrySheet({ entry, books, onClose, onSaved, onDelete }: {
 
   async function save() {
     const a = ungroup(amount);
-    if (a === null) return fail('Enter the amount.');
-    if (!Number.isFinite(a) || a <= 0) return fail('The amount must be a number above zero.');
-    if (type === 'transfer' && !toAccountId) return fail('Choose where the money went.');
+    if (a === null) return fail(T.enterAmount);
+    if (!Number.isFinite(a) || a <= 0) return fail(T.amountPositive);
+    if (type === 'transfer' && !toAccountId) return fail(T.chooseTo);
     const t = exchange ? ungroup(toAmount) : null;
-    if (exchange && (t === null || !Number.isFinite(t) || t <= 0)) return fail('Enter how much arrived.');
+    if (exchange && (t === null || !Number.isFinite(t) || t <= 0)) return fail(T.enterArrived);
     const fields: EntryFields = {
       type, amount: a, accountId, description: description.trim(), occurredOn,
       categoryId: type === 'transfer' ? null : categoryId || null,
@@ -110,35 +111,35 @@ export function EntrySheet({ entry, books, onClose, onSaved, onDelete }: {
     setError(message);
   }
 
-  const label = entry ? 'Save changes' : type === 'income' ? 'Add income' : type === 'transfer' ? 'Add transfer' : 'Add expense';
-  const native = useMainButton(busy ? 'Saving' : label, save, { busy });
+  const label = entry ? T.saveChanges : type === 'income' ? T.addIncome : type === 'transfer' ? T.addTransfer : T.addExpense;
+  const native = useMainButton(busy ? T.saving : label, save, { busy });
   const yesterday = shiftDay(today(), -1);
   const dateChoice = occurredOn === today() ? 'today' : occurredOn === yesterday ? 'yesterday' : 'other';
 
   return (
     <Sheet
-      title={entry ? 'Edit entry' : 'New entry'}
+      title={entry ? T.editEntry : T.newEntry}
       onClose={onClose}
       footer={
         <>
           {error && <p className="error" role="alert">{error}</p>}
           {entry && onDelete && (
             <button className="danger" disabled={busy} onClick={() => onDelete(entry)}>
-              <Icon name="delete" size={18} /> Delete entry
+              <Icon name="delete" size={18} /> {T.deleteEntry}
             </button>
           )}
           {!native && (
             <button className="primary" disabled={busy} onClick={save}>
-              {busy ? 'Saving' : label}
+              {busy ? T.saving : label}
             </button>
           )}
         </>
       }
     >
-      <Segmented label="Type" value={type} options={TYPES} onChange={setType} />
+      <Segmented label={T.type} value={type} options={types()} onChange={setType} />
 
       <label className={`amount-input ${type}`}>
-        <span className="sr">Amount</span>
+        <span className="sr">{T.amount}</span>
         <input
           ref={amountRef}
           inputMode="decimal"
@@ -148,24 +149,24 @@ export function EntrySheet({ entry, books, onClose, onSaved, onDelete }: {
           onChange={(e) => setAmount(groupDigits(e.target.value))}
           aria-describedby="amount-currency"
         />
-        <span id="amount-currency" className="amount-currency">{from?.currency === 'USD' ? '$' : 'so\u2019m'}</span>
+        <span id="amount-currency" className="amount-currency">{from?.currency === 'USD' ? '$' : T.som}</span>
       </label>
 
       {type === 'transfer' ? (
         <>
-          <div className="pick-label">From</div>
-          <Chips label="From account" value={accountId} onChange={(id) => { setAccountId(id); if (id === toAccountId) setToAccountId(''); }} options={visible.map((a) => ({ id: a.id, label: a.name }))} />
-          <div className="pick-label">To</div>
-          <Chips label="To account" value={toAccountId} onChange={(id) => { setToAccountId(id); setToTouched(false); }} options={visible.filter((a) => a.id !== accountId).map((a) => ({ id: a.id, label: a.name }))} />
+          <div className="pick-label">{T.from}</div>
+          <Chips label={T.fromAccount} value={accountId} onChange={(id) => { setAccountId(id); if (id === toAccountId) setToAccountId(''); }} options={visible.map((a) => ({ id: a.id, label: a.name }))} />
+          <div className="pick-label">{T.to}</div>
+          <Chips label={T.toAccount} value={toAccountId} onChange={(id) => { setToAccountId(id); setToTouched(false); }} options={visible.filter((a) => a.id !== accountId).map((a) => ({ id: a.id, label: a.name }))} />
           {exchange && (
-            <Field label={`Arrived in ${to!.name}`} hint={rate ? `Central Bank rate: $1 = ${money(rate)}` : undefined}>
+            <Field label={T.arrivedIn(to!.name)} hint={rate ? T.cbuRate(money(rate)) : undefined}>
               <input inputMode="decimal" value={toAmount} onChange={(e) => { setToTouched(true); setToAmount(groupDigits(e.target.value)); }} />
             </Field>
           )}
         </>
       ) : (
         <>
-          <div className="cat-grid" role="radiogroup" aria-label="Category">
+          <div className="cat-grid" role="radiogroup" aria-label={T.category}>
             {cats.map((c) => (
               <button key={c.id} type="button" role="radio" aria-checked={categoryId === c.id} className="cat" onClick={() => { haptic.tap(); setCategoryId(categoryId === c.id ? '' : c.id); }}>
                 <span className="cat-icon"><Icon name={c.icon} /></span>
@@ -173,24 +174,24 @@ export function EntrySheet({ entry, books, onClose, onSaved, onDelete }: {
               </button>
             ))}
           </div>
-          <div className="pick-label">Account</div>
-          <Chips label="Account" value={accountId} onChange={setAccountId} options={visible.map((a) => ({ id: a.id, label: a.name }))} />
+          <div className="pick-label">{T.account}</div>
+          <Chips label={T.account} value={accountId} onChange={setAccountId} options={visible.map((a) => ({ id: a.id, label: a.name }))} />
         </>
       )}
 
-      <div className="pick-label">Date</div>
-      <div className="chips" role="group" aria-label="Date">
-        <button type="button" className="chip" aria-pressed={dateChoice === 'today'} onClick={() => setOccurredOn(today())}>Today</button>
-        <button type="button" className="chip" aria-pressed={dateChoice === 'yesterday'} onClick={() => setOccurredOn(yesterday)}>Yesterday</button>
+      <div className="pick-label">{T.date}</div>
+      <div className="chips" role="group" aria-label={T.date}>
+        <button type="button" className="chip" aria-pressed={dateChoice === 'today'} onClick={() => setOccurredOn(today())}>{T.today}</button>
+        <button type="button" className="chip" aria-pressed={dateChoice === 'yesterday'} onClick={() => setOccurredOn(yesterday)}>{T.yesterday}</button>
         <label className="chip date-chip" data-pressed={dateChoice === 'other'}>
           <Icon name="calendar" size={16} />
-          <span>{dateChoice === 'other' ? new Date(occurredOn + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : 'Other day'}</span>
-          <input type="date" max={today()} value={occurredOn} onChange={(e) => e.target.value && setOccurredOn(e.target.value)} aria-label="Pick a date" />
+          <span>{dateChoice === 'other' ? shortDate(occurredOn) : T.otherDay}</span>
+          <input type="date" max={today()} value={occurredOn} onChange={(e) => e.target.value && setOccurredOn(e.target.value)} aria-label={T.pickDate} />
         </label>
       </div>
 
-      <Field label="Note">
-        <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} placeholder={type === 'transfer' ? 'For example, monthly saving' : 'For example, lunch with Bekzod'} />
+      <Field label={T.note}>
+        <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} placeholder={type === 'transfer' ? T.notePlaceholderTransfer : T.notePlaceholder} />
       </Field>
     </Sheet>
   );

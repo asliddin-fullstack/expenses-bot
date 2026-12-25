@@ -7,6 +7,15 @@ const env = TEST_ENV as never;
 const APP = 'https://x.dev/';
 
 describe('handleUpdate', () => {
+  it("greets in the language of the person's Telegram app", async () => {
+    const send = vi.fn(async () => ({}));
+    await handleUpdate({ message: { message_id: 1, chat: { id: 7, type: "private" }, from: { id: 7, first_name: "Aziza", language_code: "ru" }, text: "/start" } }, APP, send);
+    expect(send).toHaveBeenCalledWith(7, WELCOME("Aziza", "ru"), [[{ text: "Открыть", web_app: { url: APP } }]]);
+    expect(WELCOME("Aziza", "ru")).toMatch(/^Привет, Aziza\./);
+    expect(WELCOME("Aziza", "uz")).toMatch(/^Salom, Aziza\./);
+    expect(WELCOME("", "fr")).toMatch(/^Hi there\./);
+  });
+
   it('answers any private message with a button that opens the app', async () => {
     const send = vi.fn(async () => ({ message_id: 1 }));
     await handleUpdate({ message: { message_id: 1, chat: { id: 7, type: 'private' }, from: { id: 7, first_name: 'Aziza' }, text: '/start' } }, APP, send);

@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Transaction } from '../../shared/types';
 import { api, dayLabel, money } from '../api';
 import { Icon } from '../icons';
+import { T } from '../i18n';
 import { Chips, Empty, EntryRow, MonthSwitcher, type Books } from './common';
 
-const TYPES = [
-  { id: '', label: 'All' },
-  { id: 'expense', label: 'Spending' },
-  { id: 'income', label: 'Income' },
-  { id: 'transfer', label: 'Transfers' },
+const types = () => [
+  { id: '', label: T.filterAll },
+  { id: 'expense', label: T.filterSpending },
+  { id: 'income', label: T.filterIncome },
+  { id: 'transfer', label: T.filterTransfers },
 ];
 
 export function Entries({ month, setMonth, books, version, categoryId, setCategoryId, onOpen, onDelete }: {
@@ -50,23 +51,23 @@ export function Entries({ month, setMonth, books, version, categoryId, setCatego
   return (
     <>
       <div className="top">
-        <h1>Entries</h1>
+        <h1>{T.entries}</h1>
         <MonthSwitcher month={month} setMonth={setMonth} />
       </div>
       <label className="search">
         <Icon name="search" size={18} />
-        <input type="search" placeholder="Search notes" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search notes" />
+        <input type="search" placeholder={T.searchNotes} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={T.searchNotes} />
       </label>
-      <Chips label="Type" value={type} onChange={(v) => { setType(v); setCategoryId(''); }} options={TYPES} />
+      <Chips label={T.type} value={type} onChange={(v) => { setType(v); setCategoryId(''); }} options={types()} />
       {type !== 'transfer' && cats.length > 0 && (
-        <Chips label="Category" value={categoryId} onChange={(id) => setCategoryId(categoryId === id ? '' : id)} options={cats.map((c) => ({ id: c.id, label: c.name }))} />
+        <Chips label={T.category} value={categoryId} onChange={(id) => setCategoryId(categoryId === id ? '' : id)} options={cats.map((c) => ({ id: c.id, label: c.name }))} />
       )}
-      {error && <p className="error">Could not load entries. {error}</p>}
+      {error && <p className="error">{T.entriesError} {error}</p>}
       {list && list.length === 0 &&
         (filtered ? (
-          <Empty icon="search" title="Nothing matches">Try another word or clear the filters.</Empty>
+          <Empty icon="search" title={T.nothingMatches}>{T.nothingMatchesHint}</Empty>
         ) : (
-          <Empty icon="list" title="No entries this month">Tap Add to record what you spent or earned.</Empty>
+          <Empty icon="list" title={T.noEntries}>{T.noEntriesHint}</Empty>
         ))}
       {days.map(({ day, entries, spent }) => (
         <section key={day} className="day-group">
@@ -79,7 +80,7 @@ export function Entries({ month, setMonth, books, version, categoryId, setCatego
           </ul>
         </section>
       ))}
-      {list && list.length > 0 && <p className="hint">Swipe an entry to the left to delete it.</p>}
+      {list && list.length > 0 && <p className="hint">{T.swipeHint}</p>}
     </>
   );
 }

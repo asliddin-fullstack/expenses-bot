@@ -1,8 +1,10 @@
 import { StrictMode, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { Transaction, User } from '../shared/types';
+import type { Language, Transaction, User } from '../shared/types';
 import { api, ApiError, thisMonth } from './api';
+import { guessLanguage, setLanguage, T } from './i18n';
 import { Icon } from './icons';
+import { LanguagePicker } from './screens/LanguagePicker';
 import { Accounts } from './screens/Accounts';
 import { Toast, type Books, type ToastState } from './screens/common';
 import { Entries } from './screens/Entries';
@@ -14,15 +16,15 @@ import { applyTheme, haptic, inTelegram, webApp } from './telegram';
 import './styles.css';
 
 type Tab = 'home' | 'entries' | 'accounts' | 'more';
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'home', label: 'Home', icon: 'home' },
-  { id: 'entries', label: 'Entries', icon: 'list' },
-  { id: 'accounts', label: 'Accounts', icon: 'wallet' },
-  { id: 'more', label: 'More', icon: 'more' },
+const tabs = (): { id: Tab; label: string; icon: string }[] => [
+  { id: 'home', label: T.tabHome, icon: 'home' },
+  { id: 'entries', label: T.tabEntries, icon: 'list' },
+  { id: 'accounts', label: T.tabAccounts, icon: 'wallet' },
+  { id: 'more', label: T.tabMore, icon: 'more' },
 ];
 
-function App({ user, books, reload, onErased }: { user: User; books: Books; reload: () => void; onErased: () => void }) {
-  const [tab, setTab] = useState<Tab>('home');
+function App({ user, books, reload, onErased, onLanguage, startTab = 'home' }: { user: User; books: Books; reload: () => void; onErased: () => void; onLanguage: (l: Language) => void; startTab?: Tab }) {
+  const [tab, setTab] = useState<Tab>(startTab);
   const [month, setMonth] = useState(thisMonth());
   const [categoryId, setCategoryId] = useState('');
   const [editing, setEditing] = useState<Transaction | 'new' | null>(null);
@@ -48,8 +50,8 @@ function App({ user, books, reload, onErased }: { user: User; books: Books; relo
       await api.deleteEntry(t.id);
       refresh();
       show({
-        text: 'Entry deleted',
-        action: { label: 'Undo', run: () => void api.restoreEntry(t.id).then(refresh).catch((e) => show({ text: e.message })) },
+        text: T.entryDeleted,
+        action: { label: T.undo, run: () => void api.restoreEntry(t.id).then(refresh).catch((e) => show({ text: e.message })) },
       });
     } catch (e) {
       show({ text: e instanceof Error ? e.message : String(e) });
@@ -88,7 +90,7 @@ function App({ user, books, reload, onErased }: { user: User; books: Books; relo
             }}
           />
         )}
-        {tab === 'more' && <More categories={books.categories} onChanged={reload} onErased={onErased} />}
+        {tab === 'more' && <More categories={books.categories} onChanged={reload} onErased={onErased} onLanguage={onLanguage} />}
       </main>
       {canAdd && !editing && (
         <button
@@ -98,13 +100,13 @@ function App({ user, books, reload, onErased }: { user: User; books: Books; relo
             setEditing('new');
           }}
         >
-          <Icon name="plus" size={22} /> Add
+          <Icon name="plus" size={22} /> {T.add}
         </button>
       )}
       {toast && <Toast toast={toast} onDone={() => setToast(null)} />}
-      <nav className="tabs" aria-label="Sections">
+      <nav className="tabs" aria-label={T.sections}>
         <div>
-          {TABS.map((t) => (
+          {tabs().map((t) => (
             <button key={t.id} className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
               <Icon name={t.icon} />
               {t.label}
@@ -122,7 +124,7 @@ function App({ user, books, reload, onErased }: { user: User; books: Books; relo
             setEditing(null);
             if (created && t.occurredOn.slice(0, 7) !== month) setMonth(t.occurredOn.slice(0, 7));
             refresh();
-            show({ text: created ? 'Added' : 'Saved' });
+            show({ text: created ? T.added : T.saved });
           }}
         />
       )}
@@ -135,10 +137,21 @@ function Root() {
   const [books, setBooks] = useState<Books | null>(null);
   const [problem, setProblem] = useState<'outside' | 'error' | null>(null);
   const [message, setMessage] = useState('');
+  const [lang, setLang] = useState<Language>(() => {
+    const guess = guessLanguage(webApp?.initDataUnsafe?.user?.language_code);
+    setLanguage(guess);
+    return guess;
+  });
+  const [switched, setSwitched] = useState(false);
+  const applyLanguage = (l: Language) => {
+    setLanguage(l);
+    setLang(l);
+  };
 
   const load = useCallback(async () => {
     try {
       const { user } = await api.me();
+      if (user.language) applyLanguage(user.language);
       const [accounts, categories] = await Promise.all([api.accounts(), api.categories()]);
       setUser(user);
       setBooks({ accounts: accounts.map((b) => b.account), categories });
@@ -158,25 +171,37 @@ function Root() {
   if (problem === 'outside')
     return (
       <main className="onboard">
-        <h1>Open this in Telegram</h1>
-        <p className="lede">Expenses &amp; Income runs inside Telegram. Open the bot and tap Open app.</p>
+        <h1>{T.openInTelegram}</h1>
+        <p className="lede">{T.runsInTelegram}</p>
       </main>
     );
   if (problem === 'error')
     return (
       <main className="onboard">
-        <h1>Could not load</h1>
+        <h1>{T.couldNotLoad}</h1>
         <p className="lede">{message}</p>
         <button className="primary wide" onClick={load}>
-          Try again
+          {T.tryAgain}
         </button>
       </main>
     );
   if (!user || !books)
     return (
       <main className="app">
-        <div className="skeleton" aria-label="Loading" />
+        <div className="skeleton" aria-label={T.loading} />
       </main>
+    );
+  if (!user.language)
+    return (
+      <LanguagePicker
+        initial={lang}
+        onPick={async (l) => {
+          const res = await api.setLanguage(l);
+          applyLanguage(l);
+          setUser(res.user);
+          await load();
+        }}
+      />
     );
   if (!user.onboarded)
     return (
@@ -191,6 +216,16 @@ function Root() {
     );
   return (
     <App
+      key={lang}
+      startTab={switched ? 'more' : 'home'}
+      onLanguage={(l) => {
+        api.setLanguage(l).then((res) => {
+          applyLanguage(l);
+          setSwitched(true);
+          setUser(res.user);
+          load();
+        });
+      }}
       user={user}
       books={books}
       reload={load}

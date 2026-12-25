@@ -32,12 +32,12 @@ export class MemoryStore implements Store {
 
   async createUser(u: { id: number; firstName: string }, accounts: Omit<Account, 'id'>[], categories: Omit<Category, 'id'>[]) {
     if (this.users.has(u.id)) return;
-    this.users.set(u.id, { id: u.id, firstName: u.firstName, onboarded: false, createdAt: stamp() });
+    this.users.set(u.id, { id: u.id, firstName: u.firstName, onboarded: false, language: null, createdAt: stamp() });
     for (const a of accounts) this.accounts.push({ ...a, id: id(), userId: u.id });
     for (const c of categories) this.categories.push({ ...c, id: id(), userId: u.id });
   }
 
-  async updateUser(userId: number, patch: Partial<Pick<User, 'firstName' | 'onboarded'>>) {
+  async updateUser(userId: number, patch: Partial<Pick<User, 'firstName' | 'onboarded' | 'language'>>) {
     const u = this.users.get(userId);
     if (!u) throw new Error('user not found');
     Object.assign(u, patch);

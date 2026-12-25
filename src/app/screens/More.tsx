@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import type { Category } from '../../shared/types';
+import type { Language } from '../../shared/types';
+import { LANGUAGES } from '../../shared/types';
 import { api } from '../api';
+import { DICTS, language, T } from '../i18n';
 import { CATEGORY_ICONS, Icon } from '../icons';
 import { confirmAction, haptic } from '../telegram';
 import { Field, Segmented, Sheet } from './common';
@@ -14,7 +17,7 @@ function CategorySheet({ category, onClose, onSaved }: { category: Category | nu
   const [error, setError] = useState('');
 
   async function save() {
-    if (!name.trim()) return setError('Give the category a name.');
+    if (!name.trim()) return setError(T.categoryNameNeeded);
     setBusy(true);
     try {
       if (category) await api.updateCategory(category.id, { name: name.trim(), icon, hidden });
@@ -28,37 +31,37 @@ function CategorySheet({ category, onClose, onSaved }: { category: Category | nu
 
   return (
     <Sheet
-      title={category ? 'Edit category' : 'New category'}
+      title={category ? T.editCategory : T.newCategory}
       onClose={onClose}
       footer={
         <>
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="primary" disabled={busy} onClick={save}>{category ? 'Save changes' : 'Add category'}</button>
+          <button className="primary" disabled={busy} onClick={save}>{category ? T.saveChanges : T.addCategory}</button>
         </>
       }
     >
-      {!category && <Segmented label="Type" value={type} options={[{ id: 'expense', label: 'Spending' }, { id: 'income', label: 'Income' }]} onChange={setType} />}
-      <Field label="Name"><input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="For example, Coffee" /></Field>
+      {!category && <Segmented label={T.type} value={type} options={[{ id: 'expense', label: T.filterSpending }, { id: 'income', label: T.income }]} onChange={setType} />}
+      <Field label={T.name}><input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={T.categoryPlaceholder} /></Field>
       <div className="field">
-        <span>Icon</span>
-        <div className="icons" role="radiogroup" aria-label="Icon">
+        <span>{T.icon}</span>
+        <div className="icons" role="radiogroup" aria-label={T.icon}>
           {CATEGORY_ICONS.map((i) => (
             <button key={i} type="button" role="radio" aria-checked={icon === i} aria-label={i.replace('-', ' ')} onClick={() => { haptic.tap(); setIcon(i); }}><Icon name={i} /></button>
           ))}
         </div>
       </div>
-      <label className="toggle"><span>Hide when adding entries</span><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} /></label>
+      <label className="toggle"><span>{T.hideWhenAdding}</span><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} /></label>
     </Sheet>
   );
 }
 
-export function More({ categories, onChanged, onErased }: { categories: Category[]; onChanged: () => void; onErased: () => void }) {
+export function More({ categories, onChanged, onErased, onLanguage }: { categories: Category[]; onChanged: () => void; onErased: () => void; onLanguage: (l: Language) => void }) {
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
   const [erasing, setErasing] = useState(false);
   const [error, setError] = useState('');
 
   async function erase() {
-    if (!(await confirmAction('Erase all your accounts, categories and entries? This cannot be undone.'))) return;
+    if (!(await confirmAction(T.eraseConfirm))) return;
     setErasing(true);
     try {
       await api.eraseMe();
@@ -79,7 +82,7 @@ export function More({ categories, onChanged, onErased }: { categories: Category
           <li key={c.id}>
             <button className={`row${c.hidden ? ' dim' : ''}`} onClick={() => setEditing(c)}>
               <span className="badge"><Icon name={c.icon} /></span>
-              <span className="row-main"><span className="title">{c.name}</span>{c.hidden && <span className="sub">Hidden</span>}</span>
+              <span className="row-main"><span className="title">{c.name}</span>{c.hidden && <span className="sub">{T.hidden}</span>}</span>
               <Icon name="chevron-right" size={18} />
             </button>
           </li>
@@ -90,20 +93,24 @@ export function More({ categories, onChanged, onErased }: { categories: Category
 
   return (
     <>
-      <div className="top"><h1>More</h1></div>
-      {group('expense', 'Spending categories')}
-      {group('income', 'Income categories')}
-      <button className="add" onClick={() => setEditing('new')}><Icon name="plus" size={18} /> Add a category</button>
+      <div className="top"><h1>{T.more}</h1></div>
+      <section>
+        <h2>{T.language}</h2>
+        <Segmented label={T.language} value={language()} options={LANGUAGES.map((l) => ({ id: l, label: DICTS[l].languageName }))} onChange={onLanguage} />
+      </section>
+      {group('expense', T.spendingCategories)}
+      {group('income', T.incomeCategories)}
+      <button className="add" onClick={() => setEditing('new')}><Icon name="plus" size={18} /> {T.addACategory}</button>
 
       <section>
-        <h2>Your data</h2>
+        <h2>{T.yourData}</h2>
         <div className="note">
           <Icon name="lock" size={20} />
-          <p>Only you can see your entries. The app knows your Telegram name and id and nothing else, and it never reads your chats. Your data is kept by the app&rsquo;s owner on Cloudflare.</p>
+          <p>{T.privacy}</p>
         </div>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="danger wide" disabled={erasing} onClick={erase}>
-          <Icon name="delete" size={18} /> {erasing ? 'Erasing' : 'Erase all my data'}
+          <Icon name="delete" size={18} /> {erasing ? T.erasing : T.eraseAll}
         </button>
       </section>
       {editing && <CategorySheet category={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); onChanged(); }} />}

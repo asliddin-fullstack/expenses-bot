@@ -217,3 +217,10 @@ html[data-theme='light'] .toast button { color: #ffd166; }
 input, .hero-number { font-variant-numeric: normal; }
 .field > .with-unit { color: var(--text); margin: 0; }
 .with-unit > span { color: var(--muted); }
+
+/* language choice */
+.languages { display: flex; flex-direction: column; margin-top: 28px; background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+.language { display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 0 18px; font-size: 1.125rem; font-weight: 500; text-align: left; }
+.language + .language { border-top: 1px solid var(--line); }
+.language .tick { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); }
+.language[aria-checked='true'] .tick { border: 7px solid var(--gold); }

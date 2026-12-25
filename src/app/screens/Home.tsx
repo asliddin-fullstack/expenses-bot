@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react';
 import type { Transaction } from '../../shared/types';
-import { api, money, monthOnly, shiftMonth, type Overview } from '../api';
+import { api, money, monthIndex, shiftMonth, type Overview } from '../api';
+import { T } from '../i18n';
 import { Donut, SLICE_COLORS } from '../charts';
 import { Icon } from '../icons';
 import { Empty, EntryRow, MonthSwitcher, type Books } from './common';
 
 function Comparison({ now, before, month }: { now: number; before: number; month: string }) {
-  const last = monthOnly(shiftMonth(month, -1));
-  if (!before) return <p className="compare">Nothing recorded for {last} to compare with.</p>;
+  const last = monthIndex(shiftMonth(month, -1));
+  if (!before) return <p className="compare">{T.nothingToCompare(last)}</p>;
   const pct = Math.round(((now - before) / before) * 100);
-  if (pct === 0) return <p className="compare">About the same as {last}.</p>;
+  if (pct === 0) return <p className="compare">{T.sameAs(last)}</p>;
   const less = pct < 0;
   return (
     <p className={`compare ${less ? 'good' : 'bad'}`}>
       <Icon name={less ? 'arrow-down' : 'arrow-up'} size={16} />
-      {Math.abs(pct)}% {less ? 'less' : 'more'} than {last} ({money(before)})
+      {(less ? T.lessThan : T.moreThan)(Math.abs(pct), last, money(before))}
     </p>
   );
 }
@@ -39,30 +40,30 @@ export function Home({ month, setMonth, books, version, name, onOpen, onCategory
   return (
     <>
       <div className="top">
-        <span className="hello">{name ? `Hi, ${name}` : 'Hi'}</span>
+        <span className="hello">{T.hi(name)}</span>
         <MonthSwitcher month={month} setMonth={setMonth} />
       </div>
-      {error && <p className="error">Could not load your overview. {error}</p>}
-      {!data && !error && <div className="skeleton" aria-label="Loading" />}
+      {error && <p className="error">{T.overviewError} {error}</p>}
+      {!data && !error && <div className="skeleton" aria-label={T.loading} />}
       {data && (
         <>
-          <section className="hero" aria-label="Spending this month">
-            <span className="hero-label">Spent in {monthOnly(month)}</span>
+          <section className="hero" aria-label={T.spendingThisMonth}>
+            <span className="hero-label">{T.spentIn(monthIndex(month))}</span>
             <span className="hero-number">{money(data.expense)}</span>
             <Comparison now={data.expense} before={data.lastMonthExpense} month={month} />
           </section>
 
           <dl className="facts">
-            <div><dt>Available now</dt><dd>{money(data.available)}</dd></div>
-            <div><dt>Net worth</dt><dd>{money(data.netWorth)}</dd></div>
-            <div><dt>Earned</dt><dd className="in">{money(data.income)}</dd></div>
-            <div><dt>Put aside</dt><dd className="move">{money(data.toSavings)}</dd></div>
+            <div><dt>{T.available}</dt><dd>{money(data.available)}</dd></div>
+            <div><dt>{T.netWorth}</dt><dd>{money(data.netWorth)}</dd></div>
+            <div><dt>{T.earned}</dt><dd className="in">{money(data.income)}</dd></div>
+            <div><dt>{T.putAside}</dt><dd className="move">{money(data.toSavings)}</dd></div>
           </dl>
 
           <section>
-            <h2>Where it went</h2>
+            <h2>{T.whereItWent}</h2>
             {data.byCategory.length === 0 ? (
-              <Empty icon="overview" title={`No spending in ${monthOnly(month)} yet`}>Tap Add to record an expense. It shows up here by category.</Empty>
+              <Empty icon="overview" title={T.noSpendingIn(monthIndex(month))}>{T.noSpendingHint}</Empty>
             ) : (
               <div className="spend">
                 <Donut values={data.byCategory.map((c) => c.amountUzs)} />
@@ -85,8 +86,8 @@ export function Home({ month, setMonth, books, version, name, onOpen, onCategory
           {data.recent.length > 0 && (
             <section>
               <div className="section-head">
-                <h2>Latest</h2>
-                <button className="link" onClick={onAll}>All entries</button>
+                <h2>{T.latest}</h2>
+                <button className="link" onClick={onAll}>{T.allEntries}</button>
               </div>
               <ul className="rows">
                 {data.recent.map((t) => <EntryRow key={t.id} t={t} books={books} onOpen={() => onOpen(t)} />)}

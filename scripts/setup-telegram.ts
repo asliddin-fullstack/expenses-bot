@@ -37,6 +37,8 @@ async function main() {
     }),
     await call(token, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'Open app', web_app: { url: `${url}/` } } }),
     await call(token, 'setMyCommands', { commands: [{ command: 'start', description: 'Open the app' }] }),
+    await call(token, 'setMyCommands', { language_code: 'ru', commands: [{ command: 'start', description: 'Открыть приложение' }] }),
+    await call(token, 'setMyCommands', { language_code: 'uz', commands: [{ command: 'start', description: 'Ilovani ochish' }] }),
   ];
   process.exit(results.every(Boolean) ? 0 : 1);
 }

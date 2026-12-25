@@ -42,7 +42,7 @@ export interface Store extends RateStore {
   getUser(id: number): Promise<User | null>;
   /** Creates the user with the given starting accounts and categories; does nothing if the user exists. */
   createUser(u: { id: number; firstName: string }, accounts: Omit<Account, 'id'>[], categories: Omit<Category, 'id'>[]): Promise<void>;
-  updateUser(id: number, patch: Partial<Pick<User, 'firstName' | 'onboarded'>>): Promise<User>;
+  updateUser(id: number, patch: Partial<Pick<User, 'firstName' | 'onboarded' | 'language'>>): Promise<User>;
   /** Removes the user and every row they own. */
   eraseUser(id: number): Promise<void>;
   ledger(userId: number): Ledger;

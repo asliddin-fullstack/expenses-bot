@@ -2,14 +2,14 @@
 
 # Expenses & Income
 
-**A Telegram Mini App for keeping track of what you earn, spend and save, in so'm and dollars.**
+**A Telegram Mini App for keeping track of what you earn, spend and save, in so'm and dollars. In English, Russian and Uzbek.**
 
 Open the bot, tap Open app, and add an entry in a few seconds. Anyone can use it, and each person's books are private to them.
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1-f38020?logo=cloudflare&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-72%20passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-80%20passing-2ea44f)
 ![Cost](https://img.shields.io/badge/runs%20on-free%20plans-555)
 
 <br>
@@ -28,6 +28,7 @@ Open the bot, tap Open app, and add an entry in a few seconds. Anyone can use it
 
 ## What you get
 
+- **Your language.** The first screen asks for English, Русский or Oʻzbekcha, with Telegram's own language picked already. Change it any time in More. Starter accounts and categories follow the language; names you typed yourself stay as they are. The bot greets people in their Telegram language.
 - **Your own private books.** Open the bot and you get accounts and categories ready to use. Nobody else can see or change your entries.
 - **A fast Add sheet.** The amount field opens with the keypad, the categories you use most come first, and Today or Yesterday is one tap.
 - **This month at a glance.** What you spent compared with last month, money available now, net worth, income, money put aside, and a chart of where it went. Tap a category to see its entries.
@@ -58,7 +59,8 @@ Open the bot, tap Open app, and add an entry in a few seconds. Anyone can use it
 | Database | Cloudflare D1 (SQLite), reachable only through the Worker's binding. Every row carries its owner's Telegram id. |
 | Mini App | React 19 and Vite, served by the same Worker. Custom SVG icons, Onest font. |
 | Bot | Answers private messages with an Open app button. It reads nothing else. |
-| Tests | Vitest, 72 tests, no network access |
+| Languages | English, Russian, Uzbek (Latin) in `src/app/i18n.ts`, one typed dictionary per language |
+| Tests | Vitest, 80 tests, no network access |
 
 ## Quick start
 
@@ -96,7 +98,7 @@ The first version accepted only its owner and read a channel with Claude. Migrat
 Run `npm run build:app`, then `npx wrangler dev --var DEV_FAKE_USER:1` and open `http://localhost:8787`. The API serves sample data from memory and skips the Telegram sign-in check. `DEV_FAKE_USER:new` starts as a first-time user instead. Never set this flag on the deployed Worker.
 
 ```bash
-npm test             # 72 tests
+npm test             # 80 tests
 npm run typecheck
 npm run build:app
 ```

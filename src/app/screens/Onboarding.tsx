@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Account, User } from '../../shared/types';
 import { parseNumberInput } from '../../shared/number';
 import { api, groupDigits } from '../api';
+import { T } from '../i18n';
 import { StarMark } from '../charts';
 import { haptic, useMainButton } from '../telegram';
 
@@ -18,7 +19,7 @@ export function Onboarding({ name, accounts, onDone }: { name: string; accounts:
     const balances = [];
     for (const a of starters) {
       const v = num(values[a.id] ?? '');
-      if (v !== null && !Number.isFinite(v)) return setError(`${a.name}: enter a number, or leave it empty.`);
+      if (v !== null && !Number.isFinite(v)) return setError(T.enterNumberOrEmpty(a.name));
       balances.push({ accountId: a.id, amount: v ?? 0 });
     }
     setBusy(true);
@@ -33,31 +34,31 @@ export function Onboarding({ name, accounts, onDone }: { name: string; accounts:
   }
 
   const next = () => (step === 'hello' ? setStep('balances') : finish());
-  const native = useMainButton(step === 'hello' ? 'Get started' : busy ? 'Saving' : 'Start tracking', next, { busy });
+  const native = useMainButton(step === 'hello' ? T.getStarted : busy ? T.saving : T.startTracking, next, { busy });
 
   return (
     <main className="onboard">
       {step === 'hello' ? (
         <>
           <StarMark />
-          <h1>{name ? `Welcome, ${name}` : 'Welcome'}</h1>
-          <p className="lede">Keep track of what you earn, spend and save, in so&rsquo;m and dollars. Adding an entry takes a few seconds.</p>
+          <h1>{T.welcome(name)}</h1>
+          <p className="lede">{T.welcomeLede}</p>
           <ul className="points">
-            <li>See where your money goes each month</li>
-            <li>Know what you have in cash, on cards and in savings</li>
-            <li>Private to you. Free.</li>
+            <li>{T.point1}</li>
+            <li>{T.point2}</li>
+            <li>{T.point3}</li>
           </ul>
         </>
       ) : (
         <>
-          <h1>What do you have today?</h1>
-          <p className="lede">Rough numbers are fine. You can change them later in Accounts.</p>
+          <h1>{T.whatToday}</h1>
+          <p className="lede">{T.roughNumbers}</p>
           {starters.map((a) => (
             <label className="field big" key={a.id}>
               <span>{a.name}</span>
               <span className="with-unit">
                 <input inputMode="decimal" placeholder="0" value={values[a.id] ?? ''} onChange={(e) => setValues({ ...values, [a.id]: groupDigits(e.target.value) })} />
-                <span>{a.currency === 'USD' ? '$' : 'so\u2019m'}</span>
+                <span>{a.currency === 'USD' ? '$' : T.som}</span>
               </span>
             </label>
           ))}
@@ -66,7 +67,7 @@ export function Onboarding({ name, accounts, onDone }: { name: string; accounts:
       )}
       {!native && (
         <button className="primary wide" disabled={busy} onClick={next}>
-          {step === 'hello' ? 'Get started' : busy ? 'Saving' : 'Start tracking'}
+          {step === 'hello' ? T.getStarted : busy ? T.saving : T.startTracking}
         </button>
       )}
     </main>

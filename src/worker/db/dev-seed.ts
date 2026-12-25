@@ -8,7 +8,7 @@ export async function devStore(firstTime = false): Promise<MemoryStore> {
   const store = new MemoryStore();
   if (firstTime) return store;
   await store.createUser({ id: DEV_USER.userId, firstName: DEV_USER.firstName }, SEED_ACCOUNTS, SEED_CATEGORIES);
-  await store.updateUser(DEV_USER.userId, { onboarded: true });
+  await store.updateUser(DEV_USER.userId, { onboarded: true, language: 'en' });
   const repo = store.ledger(DEV_USER.userId);
   const acc = await repo.listAccounts();
   const cat = await repo.listCategories();

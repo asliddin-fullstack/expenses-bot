@@ -4,17 +4,18 @@ import type { AccountBalance } from '../../worker/balances';
 import { parseNumberInput } from '../../shared/number';
 import { api, groupDigits, money, today } from '../api';
 import { Icon } from '../icons';
+import { T } from '../i18n';
 import { Field, Segmented, Sheet } from './common';
 
-const KINDS: { id: AccountKind; label: string }[] = [
-  { id: 'spending', label: 'Cash or card' },
-  { id: 'savings', label: 'Savings' },
-  { id: 'investment', label: 'Investment' },
+const kinds = (): { id: AccountKind; label: string }[] => [
+  { id: 'spending', label: T.kindSpending },
+  { id: 'savings', label: T.kindSavings },
+  { id: 'investment', label: T.kindInvestment },
 ];
-const GROUPS: { kind: AccountKind; title: string }[] = [
-  { kind: 'spending', title: 'Cash and cards' },
-  { kind: 'savings', title: 'Savings' },
-  { kind: 'investment', title: 'Investments' },
+const groups = (): { kind: AccountKind; title: string }[] => [
+  { kind: 'spending', title: T.groupSpending },
+  { kind: 'savings', title: T.groupSavings },
+  { kind: 'investment', title: T.groupInvestment },
 ];
 const num = (s: string) => parseNumberInput(s.replace(/\u202f/g, ''));
 
@@ -33,8 +34,8 @@ function AccountSheet({ account, onClose, onSaved }: { account: Account | null; 
   async function save() {
     const openingBalance = num(opening) ?? 0;
     const value = num(currentValue);
-    if (!name.trim()) return setError('Give the account a name.');
-    if (!Number.isFinite(openingBalance) || (value !== null && !Number.isFinite(value))) return setError('Balances must be numbers.');
+    if (!name.trim()) return setError(T.accountNameNeeded);
+    if (!Number.isFinite(openingBalance) || (value !== null && !Number.isFinite(value))) return setError(T.balancesNumbers);
     const body = { name: name.trim(), currency, kind, openingBalance, openingDate, isDefault, hidden, currentValue: kind === 'investment' ? value : null };
     setBusy(true);
     try {
@@ -49,29 +50,29 @@ function AccountSheet({ account, onClose, onSaved }: { account: Account | null; 
 
   return (
     <Sheet
-      title={account ? 'Edit account' : 'New account'}
+      title={account ? T.editAccount : T.newAccount}
       onClose={onClose}
       footer={
         <>
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="primary" disabled={busy} onClick={save}>{account ? 'Save changes' : 'Add account'}</button>
+          <button className="primary" disabled={busy} onClick={save}>{account ? T.saveChanges : T.addAccount}</button>
         </>
       }
     >
-      <Field label="Name"><input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="For example, Humo card" /></Field>
-      <Segmented label="Kind" value={kind} options={KINDS} onChange={setKind} />
-      <Segmented label="Currency" value={currency} options={[{ id: 'UZS', label: 'So\u2019m' }, { id: 'USD', label: 'Dollars' }]} onChange={setCurrency} />
+      <Field label={T.name}><input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={T.accountPlaceholder} /></Field>
+      <Segmented label={T.kind} value={kind} options={kinds()} onChange={setKind} />
+      <Segmented label={T.currency} value={currency} options={[{ id: 'UZS', label: T.soms }, { id: 'USD', label: T.dollars }]} onChange={setCurrency} />
       <div className="pair">
-        <Field label="Balance"><input inputMode="decimal" value={opening} onChange={(e) => setOpening(groupDigits(e.target.value))} placeholder="0" /></Field>
-        <Field label="On"><input type="date" value={openingDate} onChange={(e) => setOpeningDate(e.target.value)} /></Field>
+        <Field label={T.balance}><input inputMode="decimal" value={opening} onChange={(e) => setOpening(groupDigits(e.target.value))} placeholder="0" /></Field>
+        <Field label={T.on}><input type="date" value={openingDate} onChange={(e) => setOpeningDate(e.target.value)} /></Field>
       </div>
       {kind === 'investment' && (
-        <Field label="What it is worth now" hint="Leave empty to use the balance.">
+        <Field label={T.worthNow} hint={T.worthHint}>
           <input inputMode="decimal" value={currentValue} onChange={(e) => setCurrentValue(groupDigits(e.target.value))} />
         </Field>
       )}
-      <label className="toggle"><span>Choose this account first when adding</span><input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} /></label>
-      <label className="toggle"><span>Hide from lists</span><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} /></label>
+      <label className="toggle"><span>{T.chooseFirst}</span><input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} /></label>
+      <label className="toggle"><span>{T.hideFromLists}</span><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} /></label>
     </Sheet>
   );
 }
@@ -86,11 +87,11 @@ export function Accounts({ version, onChanged }: { version: number; onChanged: (
 
   return (
     <>
-      <div className="top"><h1>Accounts</h1></div>
-      <p className="lede">Set each balance once. After that, every entry you add keeps it up to date.</p>
-      {error && <p className="error">Could not load accounts. {error}</p>}
+      <div className="top"><h1>{T.accounts}</h1></div>
+      <p className="lede">{T.accountsLede}</p>
+      {error && <p className="error">{T.accountsError} {error}</p>}
       {list &&
-        GROUPS.map(({ kind, title }) => {
+        groups().map(({ kind, title }) => {
           const items = list.filter((b) => b.account.kind === kind);
           if (!items.length) return null;
           return (
@@ -103,11 +104,11 @@ export function Accounts({ version, onChanged }: { version: number; onChanged: (
                       <span className="badge"><Icon name={account.kind} /></span>
                       <span className="row-main">
                         <span className="title">{account.name}</span>
-                        <span className="sub">{[account.isDefault && 'Chosen first', account.hidden && 'Hidden', account.currency === 'USD' ? 'Dollars' : 'So\u2019m'].filter(Boolean).join(' \u00b7 ')}</span>
+                        <span className="sub">{[account.isDefault && T.chosenFirst, account.hidden && T.hidden, account.currency === 'USD' ? T.dollars : T.soms].filter(Boolean).join(' \u00b7 ')}</span>
                       </span>
                       <span className={`amt${value < 0 ? ' out' : ''}`}>
                         {money(value, account.currency)}
-                        {gain !== null && <small className={gain >= 0 ? 'in' : 'out'}>{gain >= 0 ? '+' : '\u2212'}{money(Math.abs(gain), account.currency)} gain</small>}
+                        {gain !== null && <small className={gain >= 0 ? 'in' : 'out'}>{T.gain((gain >= 0 ? '+' : '\u2212') + money(Math.abs(gain), account.currency))}</small>}
                         {gain === null && value !== balance && <small>{money(balance, account.currency)}</small>}
                       </span>
                     </button>
@@ -117,7 +118,7 @@ export function Accounts({ version, onChanged }: { version: number; onChanged: (
             </section>
           );
         })}
-      <button className="add" onClick={() => setEditing('new')}><Icon name="plus" size={18} /> Add an account</button>
+      <button className="add" onClick={() => setEditing('new')}><Icon name="plus" size={18} /> {T.addAnAccount}</button>
       {editing && <AccountSheet account={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); onChanged(); }} />}
     </>
   );

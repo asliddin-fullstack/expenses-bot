@@ -1,7 +1,7 @@
-import type { Account, Category, Currency, Transaction, TxType } from '../../shared/types';
+import { LANGUAGES, type Account, type Category, type Currency, type Language, type Transaction, type TxType } from '../../shared/types';
 import { accountBalances, monthStats, totals } from '../balances';
 import type { Ledger, NewTransaction, Store } from '../db/repo';
-import { SEED_ACCOUNTS, SEED_CATEGORIES } from '../db/seed';
+import { SEED_ACCOUNTS, SEED_CATEGORIES, starterName } from '../db/seed';
 import { verifyInitData } from '../telegram/init-data';
 
 export interface ApiDeps {
@@ -184,6 +184,23 @@ async function route(req: Request, ctx: Ctx): Promise<Response> {
         await ledger.saveAccount({ ...a, openingBalance: round(item.amount, a.currency), openingDate: deps.today() });
       }
       return json({ user: await deps.store.updateUser(userId, { onboarded: true }) });
+    }
+    if (method === 'PATCH' && !id) {
+      const b = await body();
+      const language = b?.language;
+      if (!LANGUAGES.includes(language as Language)) throw new HttpError(400, 'invalid language');
+      // Starter names the user never changed follow the language; names they typed stay as they are.
+      {
+        for (const a of await ledger.listAccounts()) {
+          const name = starterName('accounts', a.name, language as Language);
+          if (name && name !== a.name) await ledger.saveAccount({ ...a, name });
+        }
+        for (const c of await ledger.listCategories()) {
+          const name = starterName('categories', c.name, language as Language);
+          if (name && name !== c.name) await ledger.saveCategory({ ...c, name });
+        }
+      }
+      return json({ user: await deps.store.updateUser(userId, { language: language as Language }) });
     }
     if (method === 'DELETE' && !id) {
       await deps.store.eraseUser(userId);

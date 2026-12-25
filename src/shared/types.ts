@@ -3,11 +3,16 @@ export type TxType = 'expense' | 'income' | 'transfer';
 export type AccountKind = 'spending' | 'savings' | 'investment';
 
 /** Dates are YYYY-MM-DD strings; timestamps are ISO strings. */
+export type Language = 'en' | 'ru' | 'uz';
+export const LANGUAGES: Language[] = ['en', 'ru', 'uz'];
+
 export interface User {
   /** Telegram user id. */
   id: number;
   firstName: string;
   onboarded: boolean;
+  /** Null until the user picks one. */
+  language: Language | null;
   createdAt: string;
 }
 

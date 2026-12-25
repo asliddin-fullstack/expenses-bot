@@ -1,5 +1,6 @@
-import type { Account, Category, Currency, Transaction, User } from '../shared/types';
+import type { Account, Category, Currency, Language, Transaction, User } from '../shared/types';
 import type { AccountBalance } from '../worker/balances';
+import { T } from './i18n';
 import { webApp } from './telegram';
 
 export interface Overview {
@@ -30,17 +31,18 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, 'No connection. Check your internet and try again.');
+    throw new ApiError(0, T.noConnection);
   }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? `Something went wrong (${res.status}).`);
+  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? T.somethingWrong(res.status));
   return data as T;
 }
 
 export const api = {
   me: () => request<{ user: User }>('GET', '/api/me'),
   onboard: (balances: { accountId: string; amount: number }[]) => request<{ user: User }>('POST', '/api/me/onboard', { balances }),
+  setLanguage: (language: Language) => request<{ user: User }>('PATCH', '/api/me', { language }),
   eraseMe: () => request<void>('DELETE', '/api/me'),
   overview: (month: string) => request<Overview>('GET', `/api/overview?month=${month}`),
   rate: (date: string) => request<{ usdUzs: number }>('GET', `/api/rate?date=${date}`),
@@ -69,7 +71,7 @@ export function money(n: number, currency: Currency = 'UZS'): string {
   const digits = currency === 'USD' ? 2 : 0;
   const body = abs.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace(/,/g, '\u202f');
   const sign = n < 0 ? '\u2212' : '';
-  return currency === 'USD' ? `${sign}$${body}` : `${sign}${body}\u00a0so\u2019m`;
+  return currency === 'USD' ? `${sign}$${body}` : `${sign}${body}\u00a0${T.som}`;
 }
 /** Groups digits as the user types: "1450000" -> "1 450 000". Keeps a decimal part. */
 export function groupDigits(input: string): string {
@@ -79,9 +81,10 @@ export function groupDigits(input: string): string {
   return int.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f') + (m[2] ?? '');
 }
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-export const monthOnly = (m: string) => MONTHS[Number(m.slice(5, 7)) - 1];
-export const monthName = (m: string) => `${monthOnly(m)} ${m.slice(0, 4)}`;
+const monthIndex = (m: string) => Number(m.slice(5, 7)) - 1;
+/** "December 2026", "Декабрь 2026" */
+export const monthLabel = (m: string) => T.monthYear(monthIndex(m), m.slice(0, 4));
+export { monthIndex };
 export function shiftMonth(m: string, by: number): string {
   return new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + by, 1)).toISOString().slice(0, 7);
 }
@@ -90,7 +93,12 @@ export const today = () => new Date(Date.now() + 5 * 3600000).toISOString().slic
 export const thisMonth = () => today().slice(0, 7);
 export const shiftDay = (d: string, by: number) => new Date(Date.parse(d + 'T00:00:00Z') + by * 86400000).toISOString().slice(0, 10);
 export function dayLabel(d: string): string {
-  if (d === today()) return 'Today';
-  if (d === shiftDay(today(), -1)) return 'Yesterday';
-  return new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  if (d === today()) return T.today;
+  if (d === shiftDay(today(), -1)) return T.yesterday;
+  const date = new Date(d + 'T00:00:00Z');
+  return T.longDate(date.getUTCDay(), date.getUTCDate(), date.getUTCMonth());
+}
+export function shortDate(d: string): string {
+  const date = new Date(d + 'T00:00:00Z');
+  return T.shortDate(date.getUTCDate(), date.getUTCMonth());
 }

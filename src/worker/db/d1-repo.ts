@@ -54,7 +54,7 @@ export class D1Store implements Store {
     ]);
   }
 
-  async updateUser(id: number, patch: Partial<Pick<User, 'firstName' | 'onboarded'>>) {
+  async updateUser(id: number, patch: Partial<Pick<User, 'firstName' | 'onboarded' | 'language'>>) {
     const row = toRow(patch);
     const keys = Object.keys(row);
     if (keys.length) await this.db.prepare(`update users set ${keys.map((k) => `${k} = ?`).join(', ')} where id = ?`).bind(...keys.map((k) => row[k]), id).run();

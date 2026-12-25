@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import type { Account, Category, Transaction } from '../../shared/types';
-import { money, monthName, shiftMonth, thisMonth } from '../api';
+import { money, monthLabel, shiftMonth, thisMonth } from '../api';
+import { T } from '../i18n';
 import { Icon } from '../icons';
 import { haptic, useBackButton } from '../telegram';
 
@@ -12,12 +13,12 @@ export interface Books {
 export function MonthSwitcher({ month, setMonth }: { month: string; setMonth: (m: string) => void }) {
   const atNow = month >= thisMonth();
   return (
-    <div className="month" role="group" aria-label="Month">
-      <button className="icon-btn" aria-label="Previous month" onClick={() => { haptic.tap(); setMonth(shiftMonth(month, -1)); }}>
+    <div className="month" role="group" aria-label={T.month}>
+      <button className="icon-btn" aria-label={T.prevMonth} onClick={() => { haptic.tap(); setMonth(shiftMonth(month, -1)); }}>
         <Icon name="chevron-left" />
       </button>
-      <span className="month-name">{monthName(month)}</span>
-      <button className="icon-btn" aria-label="Next month" disabled={atNow} onClick={() => { haptic.tap(); setMonth(shiftMonth(month, 1)); }}>
+      <span className="month-name">{monthLabel(month)}</span>
+      <button className="icon-btn" aria-label={T.nextMonth} disabled={atNow} onClick={() => { haptic.tap(); setMonth(shiftMonth(month, 1)); }}>
         <Icon name="chevron-right" />
       </button>
     </div>
@@ -36,8 +37,8 @@ export function EntryRow({ t, books, onOpen, onDelete }: { t: Transaction; books
   const cat = books.categories.find((c) => c.id === t.categoryId);
   const acc = (id: string | null) => books.accounts.find((a) => a.id === id)?.name ?? '';
   const amt = signed(t);
-  const title = t.description || (t.type === 'transfer' ? 'Transfer' : cat?.name ?? (t.type === 'income' ? 'Income' : 'Expense'));
-  const sub = t.type === 'transfer' ? `${acc(t.accountId)} \u2192 ${acc(t.toAccountId)}` : t.description ? `${cat?.name ?? 'No category'} \u00b7 ${acc(t.accountId)}` : acc(t.accountId);
+  const title = t.description || (t.type === 'transfer' ? T.transfer : cat?.name ?? (t.type === 'income' ? T.income : T.expense));
+  const sub = t.type === 'transfer' ? `${acc(t.accountId)} \u2192 ${acc(t.toAccountId)}` : t.description ? `${cat?.name ?? T.noCategory} \u00b7 ${acc(t.accountId)}` : acc(t.accountId);
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; y: number; swiping: boolean } | null>(null);
   const moved = useRef(false);
@@ -75,7 +76,7 @@ export function EntryRow({ t, books, onOpen, onDelete }: { t: Transaction; books
     <li className="swipe">
       {onDelete && (
         <span className="swipe-under" aria-hidden="true" style={{ opacity: Math.min(1, -dx / LIMIT) }}>
-          <Icon name="delete" size={20} /> Delete
+          <Icon name="delete" size={20} /> {T.delete}
         </span>
       )}
       <button className="row" style={dx ? { transform: `translateX(${dx}px)`, transition: 'none' } : undefined} onClick={() => !moved.current && onOpen()} {...handlers}>
@@ -103,7 +104,7 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
         <header>
           <h2>{title}</h2>
-          <button className="icon-btn" aria-label="Close" onClick={onClose}>
+          <button className="icon-btn" aria-label={T.close} onClick={onClose}>
             <Icon name="close" />
           </button>
         </header>

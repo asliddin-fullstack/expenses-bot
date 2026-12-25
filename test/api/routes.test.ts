@@ -183,3 +183,35 @@ describe('limits', () => {
     expect((await call('POST', '/api/accounts', { name: 'Cash', currency: 'UZS', kind: 'spending' })).status).toBe(409);
   });
 });
+
+describe('language', () => {
+  it('saves the chosen language and names a new user\u2019s starter books in it', async () => {
+    const { call, account, category } = setup();
+    expect((await call('GET', '/api/me')).data.user.language).toBeNull();
+    const res = await call('PATCH', '/api/me', { language: 'ru' });
+    expect(res.data.user.language).toBe('ru');
+    expect(await account('Наличные')).toBeTruthy();
+    expect(await category('Еда')).toMatchObject({ type: 'expense', icon: 'food' });
+    expect(await account('Cash')).toBeUndefined();
+    await call('PATCH', '/api/me', { language: 'uz' });
+    expect(await account('Naqd pul')).toBeTruthy();
+    expect(await category('Oziq-ovqat')).toBeTruthy();
+  });
+
+  it('renames starter names later too, but never a name the user typed', async () => {
+    const { call, account } = setup();
+    const cash = await account('Cash');
+    await call('POST', '/api/me/onboard', { balances: [{ accountId: cash.id, amount: 1 }] });
+    const card = await account('Card');
+    await call('PATCH', `/api/accounts/${card.id}`, { name: 'Humo' });
+    await call('PATCH', '/api/me', { language: 'ru' });
+    expect(await account('Наличные')).toMatchObject({ openingBalance: 1 });
+    expect(await account('Humo')).toBeTruthy();
+    expect((await call('GET', '/api/me')).data.user.language).toBe('ru');
+  });
+
+  it('refuses an unknown language', async () => {
+    const { call } = setup();
+    expect((await call('PATCH', '/api/me', { language: 'de' })).status).toBe(400);
+  });
+});
