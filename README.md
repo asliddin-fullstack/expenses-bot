@@ -14,6 +14,20 @@ It is built for one person. Only the owner's Telegram account and channel are ac
 | Tests | Vitest, 134 tests, no network access |
 | Language | TypeScript, strict mode, throughout |
 
+## Screenshots
+
+The Mini App inside Telegram, shown with the built-in sample data (`DEV_FAKE_USER=1`), not real figures.
+
+<table>
+  <tr>
+    <td align="center" valign="top"><img src="docs/screenshots/overview.png" width="200" alt="Overview: money available now, net worth, the month's income and spending, an entry that needs an amount, and spending by category"><br><sub>Overview</sub></td>
+    <td align="center" valign="top"><img src="docs/screenshots/entries.png" width="200" alt="Entries: every entry of the month grouped by day, with search and type and category filters"><br><sub>Entries</sub></td>
+    <td align="center" valign="top"><img src="docs/screenshots/entry-editor.png" width="200" alt="Editing an entry: type, amount, currency, account, category, description and date"><br><sub>Edit an entry</sub></td>
+    <td align="center" valign="top"><img src="docs/screenshots/accounts.png" width="200" alt="Accounts: cash, card, dollars, savings and investments with their balances"><br><sub>Accounts</sub></td>
+    <td align="center" valign="top"><img src="docs/screenshots/categories.png" width="200" alt="Categories: spending and income categories with their icons"><br><sub>Categories</sub></td>
+  </tr>
+</table>
+
 ## What it does
 
 - **Any input.** `obed 45 ming`, `taxi 30k`, `зарплата 12 млн`, `$20 coffee`, a voice note, or a receipt photo. Results are stored in English.

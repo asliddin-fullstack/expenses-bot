@@ -53,12 +53,12 @@ button { cursor: pointer; }
 h2 { font-size: 1rem; font-weight: 600; margin: 0 0 14px; }
 section { margin-bottom: 32px; }
 
-.spend { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; }
+.spend { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; }
 .legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
-.legend li { display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: center; font-size: 0.92rem; }
+.legend li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 0.92rem; }
 .legend i { width: 10px; height: 10px; border-radius: 3px; }
-.legend b { font-weight: 500; }
-@media (max-width: 380px) { .spend { grid-template-columns: 1fr; justify-items: center; } .legend { width: 100%; } }
+.legend b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 440px) { .spend { grid-template-columns: 1fr; justify-items: center; } .legend { width: 100%; } }
 
 /* rows */
 .rows { list-style: none; margin: 0; padding: 0; }
