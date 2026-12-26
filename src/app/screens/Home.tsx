@@ -1,5 +1,5 @@
 import type { Transaction } from '../../shared/types';
-import { api, money, monthIndex, plain, shiftMonth } from '../api';
+import { api, money, monthIndex, plain, shiftMonth, shortDate, today } from '../api';
 import { useLoad } from '../cache';
 import { T } from '../i18n';
 import { Donut, SLICE_COLORS, TileStar } from '../charts';
@@ -8,7 +8,7 @@ import { Empty, EntryRow, MonthSwitcher, type Books } from './common';
 
 function Comparison({ now, before, month }: { now: number; before: number; month: string }) {
   const last = monthIndex(shiftMonth(month, -1));
-  if (!before) return <p className="compare">{T.nothingToCompare(last)}</p>;
+  if (!before) return null;
   const pct = Math.round(((now - before) / before) * 100);
   if (pct === 0) return <p className="compare">{T.sameAs(last)}</p>;
   const less = pct < 0;
@@ -35,7 +35,10 @@ export function Home({ month, setMonth, books, version, name, onOpen, onCategory
   return (
     <>
       <div className="top">
-        <span className="hello">{T.hi(name)}</span>
+        <div className="hello">
+          {name && <span className="avatar" aria-hidden="true">{[...name][0].toUpperCase()}</span>}
+          <span><b>{T.hi(name)}</b><small>{shortDate(today())}</small></span>
+        </div>
         <MonthSwitcher month={month} setMonth={setMonth} />
       </div>
       {error && <p className="error">{T.overviewError} {error}</p>}
@@ -63,7 +66,7 @@ export function Home({ month, setMonth, books, version, name, onOpen, onCategory
               <div className={data.byCategory.length > 5 ? 'spend stack' : 'spend'}>
                 <div className="ring">
                   <Donut values={data.byCategory.map((c) => c.amountUzs)} label={data.byCategory.map((c) => `${c.name} ${Math.round((c.amountUzs / data.expense) * 100)}%`).join(', ')} />
-                  <div className="ring-total"><b>{plain(data.expense)}</b><span>{T.som}</span></div>
+                  <div className="ring-total"><b>{Math.round((data.byCategory[0].amountUzs / data.expense) * 100)}%</b><span>{data.byCategory[0].name}</span></div>
                 </div>
                 <ul className="legend">
                   {data.byCategory.map((c, i) => (

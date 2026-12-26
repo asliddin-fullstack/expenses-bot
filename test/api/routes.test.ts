@@ -8,7 +8,9 @@ const TODAY = '2026-12-25';
 
 function setup() {
   const store = new MemoryStore();
-  const deps = { store, botToken: TOKEN, rate: async () => 12850, today: () => TODAY };
+  let now = TODAY;
+  const deps = { store, botToken: TOKEN, rate: async () => 12850, today: () => now };
+  const setToday = (d: string) => (now = d);
   const call = async (method: string, path: string, body?: unknown, user = 42, name = 'Aziza') => {
     const res = await handleApi(
       new Request(`https://x.dev${path}`, {
@@ -24,7 +26,7 @@ function setup() {
   const accounts = async (user = 42) => (await call('GET', '/api/accounts', undefined, user)).data.map((b: { account: { id: string; name: string } }) => b.account);
   const account = async (name: string, user = 42) => (await accounts(user)).find((a: { name: string }) => a.name === name);
   const category = async (name: string, user = 42) => (await call('GET', '/api/categories', undefined, user)).data.find((c: { name: string }) => c.name === name);
-  return { store, call, account, category };
+  return { store, call, account, category, setToday };
 }
 
 describe('sign-in', () => {
@@ -243,5 +245,59 @@ describe('deleting an account', () => {
     expect(after.filter((b: { account: { isDefault: boolean } }) => b.account.isDefault)).toHaveLength(1);
     expect((await call('GET', '/api/transactions')).data).toEqual([]);
     expect((await call('DELETE', `/api/accounts/${cash.id}`)).status).toBe(404);
+  });
+});
+
+describe('repeating entries', () => {
+  const monthly = (accountId: string, startOn: string) => ({ type: 'expense', amount: 50000, accountId, categoryId: null, description: 'Netflix', every: 'month', startOn });
+
+  it('adds every missed date at once, then each new one when the app opens', async () => {
+    const { call, account, setToday } = setup();
+    const cash = await account('Cash');
+    const res = await call('POST', '/api/recurring', monthly(cash.id, '2026-10-25'));
+    expect(res.status).toBe(201);
+    expect(res.data.rule).toMatchObject({ nextOn: '2027-01-25', every: 'month' });
+    expect(res.data.entries.map((t: { occurredOn: string }) => t.occurredOn)).toEqual(['2026-10-25', '2026-11-25', '2026-12-25']);
+    setToday('2027-01-26');
+    await call('GET', '/api/boot');
+    await call('GET', '/api/boot');
+    const jan = (await call('GET', '/api/transactions?month=2027-01')).data;
+    expect(jan).toHaveLength(1);
+    expect(jan[0]).toMatchObject({ description: 'Netflix', amount: 50000, occurredOn: '2027-01-25' });
+    expect((await call('GET', '/api/recurring')).data[0].nextOn).toBe('2027-02-25');
+  });
+
+  it('changes later entries only, and stopping keeps the ones already made', async () => {
+    const { call, account, setToday } = setup();
+    const cash = await account('Cash');
+    const { rule } = (await call('POST', '/api/recurring', monthly(cash.id, '2026-12-25'))).data;
+    expect((await call('PATCH', `/api/recurring/${rule.id}`, { amount: 60000 })).data.amount).toBe(60000);
+    setToday('2027-01-25');
+    await call('GET', '/api/boot');
+    const all = (await call('GET', '/api/transactions')).data.map((t: { amount: number }) => t.amount);
+    expect(all.sort()).toEqual([50000, 60000]);
+    expect((await call('DELETE', `/api/recurring/${rule.id}`)).status).toBe(204);
+    expect((await call('GET', '/api/recurring')).data).toEqual([]);
+    expect((await call('GET', '/api/transactions')).data).toHaveLength(2);
+  });
+
+  it('refuses transfers, unknown steps and other people\u2019s rules', async () => {
+    const { call, account } = setup();
+    const cash = await account('Cash');
+    expect((await call('POST', '/api/recurring', { ...monthly(cash.id, TODAY), every: 'day' })).status).toBe(400);
+    expect((await call('POST', '/api/recurring', { ...monthly(cash.id, TODAY), type: 'transfer' })).status).toBe(400);
+    expect((await call('POST', '/api/recurring', { ...monthly(cash.id, '2027-05-01') })).status).toBe(400);
+    const { rule } = (await call('POST', '/api/recurring', monthly(cash.id, TODAY))).data;
+    expect((await call('DELETE', `/api/recurring/${rule.id}`, undefined, 99)).status).toBe(404);
+  });
+});
+
+describe('name', () => {
+  it('fills in or updates the name from Telegram on each visit', async () => {
+    const { store, call } = setup();
+    await store.createUser({ id: 42, firstName: '' }, [], []);
+    expect((await call('GET', '/api/me')).data.user.firstName).toBe('Aziza');
+    expect((await call('GET', '/api/me', undefined, 42, 'Aziza R.')).data.user.firstName).toBe('Aziza R.');
+    expect((await call('GET', '/api/me', undefined, 42, '')).data.user.firstName).toBe('Aziza R.');
   });
 });

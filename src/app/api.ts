@@ -1,4 +1,4 @@
-import type { Account, Category, Currency, Language, Transaction, User } from '../shared/types';
+import type { Account, Category, Currency, Language, Transaction, User, Recurring } from '../shared/types';
 import type { AccountBalance } from '../worker/balances';
 import { T } from './i18n';
 import { webApp } from './telegram';
@@ -70,6 +70,10 @@ export const api = {
   createAccount: (a: Partial<Account>) => request<Account>('POST', '/api/accounts', a),
   updateAccount: (id: string, a: Partial<Account>) => request<Account>('PATCH', `/api/accounts/${id}`, a),
   deleteAccount: (id: string) => request<void>('DELETE', `/api/accounts/${id}`),
+  recurring: () => request<Recurring[]>('GET', '/api/recurring'),
+  createRecurring: (r: Omit<Recurring, 'id' | 'nextOn'>) => request<{ rule: Recurring; entries: Transaction[] }>('POST', '/api/recurring', r),
+  updateRecurring: (id: string, r: Partial<Recurring>) => request<Recurring>('PATCH', `/api/recurring/${id}`, r),
+  deleteRecurring: (id: string) => request<void>('DELETE', `/api/recurring/${id}`),
   categories: () => request<Category[]>('GET', '/api/categories'),
   createCategory: (c: Partial<Category>) => request<Category>('POST', '/api/categories', c),
   updateCategory: (id: string, c: Partial<Category>) => request<Category>('PATCH', `/api/categories/${id}`, c),

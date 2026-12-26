@@ -1,4 +1,5 @@
-import { LANGUAGES, type Account, type Category, type Currency, type Language, type Transaction, type TxType } from '../../shared/types';
+import { LANGUAGES, type Account, type Category, type Currency, type Language, type Recurring, type Transaction, type TxType } from '../../shared/types';
+import { dueDates, EVERY, nextAfter } from '../../shared/recurring';
 import { accountBalances, monthStats, totals } from '../balances';
 import type { Ledger, NewTransaction, Store } from '../db/repo';
 import { SEED_ACCOUNTS, SEED_CATEGORIES, starterName } from '../db/seed';
@@ -14,7 +15,7 @@ export interface ApiDeps {
 }
 
 /** Per-user ceilings, so one person cannot use up the free database plan for everyone. */
-export const LIMITS = { accounts: 20, categories: 60, entriesPerDay: 500, entries: 50_000 };
+export const LIMITS = { accounts: 20, categories: 60, entriesPerDay: 500, entries: 50_000, recurring: 50 };
 
 class HttpError extends Error {
   constructor(public status: number, message: string) {
@@ -85,6 +86,15 @@ const CATEGORY_RULES = {
   sort: isNum,
 };
 
+const RECURRING_RULES = {
+  type: (v: any) => ['expense', 'income'].includes(v),
+  amount: isPos,
+  accountId: isStr,
+  categoryId: orNull(isStr),
+  description: (v: any) => typeof v === 'string' && v.length <= 200,
+  every: (v: any) => EVERY.includes(v),
+};
+
 const round = (n: number, c: Currency) => (c === 'USD' ? Math.round(n * 100) / 100 : Math.round(n));
 
 interface Ctx {
@@ -130,6 +140,36 @@ async function settle({ deps, ledger }: Ctx, base: NewTransaction, body: Body): 
   return next;
 }
 
+/** The entry a repeating rule makes on one date, checked and filled in like a new entry. */
+function fromRule(ctx: Ctx, r: Omit<Recurring, 'id'>, occurredOn: string): Promise<NewTransaction> {
+  const base: NewTransaction = {
+    type: r.type, amount: r.amount, currency: 'UZS', amountUzs: 0, rate: null, accountId: r.accountId,
+    toAccountId: null, toAmount: null, toCurrency: null, categoryId: r.categoryId, description: r.description, occurredOn,
+  };
+  return settle(ctx, base, {});
+}
+
+/** Turns every due date of every rule into an entry. Moves the rule on first, so a second
+ *  request arriving at the same time finds nothing due instead of adding the entries twice. */
+async function runDue(ctx: Ctx, only?: Recurring): Promise<Transaction[]> {
+  const today = ctx.deps.today();
+  const rules = only ? [only] : (await ctx.ledger.listRecurring()).filter((r) => r.nextOn <= today);
+  const made: Transaction[] = [];
+  for (const r of rules) {
+    const { dates, next } = dueDates(r.startOn, r.nextOn, r.every, today);
+    if (!dates.length) continue;
+    await ctx.ledger.saveRecurring({ ...r, nextOn: next });
+    for (const d of dates) {
+      try {
+        made.push(await ctx.ledger.insertTransaction(await fromRule(ctx, r, d)));
+      } catch (e) {
+        console.error('recurring', r.id, e);
+      }
+    }
+  }
+  return made;
+}
+
 async function existingTx(ledger: Ledger, id: string): Promise<Transaction> {
   const tx = await ledger.getTransaction(id);
   if (!tx) throw new HttpError(404, 'not found');
@@ -173,9 +213,41 @@ async function route(req: Request, ctx: Ctx): Promise<Response> {
 
   // Everything the app needs to open, in one round trip: slow mobile links pay for every request.
   if (resource === 'boot' && method === 'GET' && !id) {
+    await runDue(ctx);
     const get = async (path: string) => (await route(new Request(new URL(path, url)), ctx)).json();
     const [me, accounts, categories, overview] = await Promise.all([get('/api/me'), get('/api/accounts'), get('/api/categories'), get('/api/overview')]);
     return json({ user: (me as { user: unknown }).user, accounts, categories, overview });
+  }
+
+  if (resource === 'recurring') {
+    if (method === 'GET' && !id) return json(await ledger.listRecurring());
+    if (method === 'POST' && !id) {
+      const b = await body();
+      const fields = pick<Recurring>(b, RECURRING_RULES);
+      const startOn = b?.startOn;
+      if (!fields.type || !fields.amount || !fields.accountId || !fields.every) throw new HttpError(400, 'type, amount, accountId and every are required');
+      if (!isDate(startOn) || startOn > deps.today()) throw new HttpError(400, 'invalid startOn');
+      if ((await ledger.listRecurring()).length >= LIMITS.recurring) throw new HttpError(429, `Limit of ${LIMITS.recurring} repeating entries reached.`);
+      const draft = { categoryId: null, description: '', ...fields, startOn, nextOn: startOn } as Omit<Recurring, 'id'>;
+      const checked = await fromRule(ctx, draft, startOn);
+      const rule = await ledger.saveRecurring({ ...draft, amount: checked.amount, categoryId: checked.categoryId });
+      const entries = await runDue(ctx, rule);
+      return json({ rule: (await ledger.listRecurring()).find((r) => r.id === rule.id), entries }, 201);
+    }
+    const existing = id ? (await ledger.listRecurring()).find((r) => r.id === id) : undefined;
+    if (id && !existing) throw new HttpError(404, 'not found');
+    if (method === 'PATCH' && existing) {
+      const fields = pick<Recurring>(await body(), RECURRING_RULES);
+      const next = { ...existing, ...fields };
+      // A new step starts counting from the next date after today.
+      if (fields.every && fields.every !== existing.every) next.nextOn = nextAfter(existing.startOn, next.every, deps.today());
+      const checked = await fromRule(ctx, next, deps.today());
+      return json(await ledger.saveRecurring({ ...next, amount: checked.amount, categoryId: checked.categoryId }));
+    }
+    if (method === 'DELETE' && existing) {
+      await ledger.deleteRecurring(existing.id);
+      return new Response(null, { status: 204 });
+    }
   }
 
   if (resource === 'me') {
@@ -325,7 +397,10 @@ export async function handleApi(req: Request, deps: ApiDeps): Promise<Response> 
     }
     if (!user) return json({ error: 'unauthorized' }, 401);
     // Every verified Telegram user has books; the first call creates them.
-    if (!(await deps.store.getUser(user.userId))) await deps.store.createUser({ id: user.userId, firstName: user.firstName }, SEED_ACCOUNTS, SEED_CATEGORIES);
+    const known = await deps.store.getUser(user.userId);
+    if (!known) await deps.store.createUser({ id: user.userId, firstName: user.firstName }, SEED_ACCOUNTS, SEED_CATEGORIES);
+    // Telegram sends the current name every time: fill in a missing one and follow renames.
+    else if (user.firstName && user.firstName !== known.firstName) await deps.store.updateUser(user.userId, { firstName: user.firstName });
     return await route(req, { deps, ledger: deps.store.ledger(user.userId), userId: user.userId });
   } catch (e) {
     if (e instanceof HttpError) return json({ error: e.message }, e.status);

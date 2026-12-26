@@ -41,6 +41,7 @@ const PATHS: Record<string, string> = {
   'arrow-up': 'M12 19V5 M6.5 10.5 12 5l5.5 5.5',
   calendar: 'M4.5 6.5h15v13h-15Z M4.5 10.5h15 M8.5 4v4 M15.5 4v4',
   lock: 'M6 11h12v9H6Z M8.5 11V8a3.5 3.5 0 0 1 7 0v3 M12 14.5v2',
+  repeat: 'M17 3l3 3-3 3 M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20 M7 21l-3-3 3-3 M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4',
 };
 
 export const CATEGORY_ICONS = ['food', 'groceries', 'transport', 'home', 'bills', 'health', 'shopping', 'education', 'fun', 'gifts', 'salary', 'freelance', 'other-income', 'other'];

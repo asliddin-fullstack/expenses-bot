@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Transaction, TxType } from '../../shared/types';
+import type { Every } from '../../shared/recurring';
 import { parseNumberInput } from '../../shared/number';
 import { api, groupDigits, money, shiftDay, shortDate, today, type EntryFields } from '../api';
 import { T } from '../i18n';
@@ -11,6 +12,11 @@ const types = (): { id: TxType; label: string }[] => [
   { id: 'expense', label: T.expense },
   { id: 'income', label: T.income },
   { id: 'transfer', label: T.transfer },
+];
+export const everyOptions = (): { id: Every; label: string }[] => [
+  { id: 'week', label: T.everyWeek },
+  { id: 'month', label: T.everyMonth },
+  { id: 'year', label: T.everyYear },
 ];
 const USAGE_KEY = 'category-usage';
 const usage = (): Record<string, number> => {
@@ -47,6 +53,7 @@ export function EntrySheet({ entry, books, onClose, onSaved, onDelete }: {
   const [categoryId, setCategoryId] = useState(entry?.categoryId ?? '');
   const [description, setDescription] = useState(entry?.description ?? '');
   const [occurredOn, setOccurredOn] = useState(entry?.occurredOn ?? today());
+  const [repeat, setRepeat] = useState<Every | 'never'>('never');
   const [rate, setRate] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -97,7 +104,12 @@ export function EntrySheet({ entry, books, onClose, onSaved, onDelete }: {
     setBusy(true);
     setError('');
     try {
-      const saved = entry ? await api.updateEntry(entry.id, fields) : await api.createEntry(fields);
+      let saved: Transaction;
+      if (entry) saved = await api.updateEntry(entry.id, fields);
+      else if (repeat !== 'never' && type !== 'transfer') {
+        const { entries } = await api.createRecurring({ type, amount: a, accountId, categoryId: categoryId || null, description: description.trim(), every: repeat, startOn: occurredOn });
+        saved = entries.find((t) => t.occurredOn === occurredOn) ?? entries[0];
+      } else saved = await api.createEntry(fields);
       countUse(saved.categoryId);
       haptic.success();
       onSaved(saved, !entry);
@@ -189,6 +201,14 @@ export function EntrySheet({ entry, books, onClose, onSaved, onDelete }: {
           <input type="date" max={today()} value={occurredOn} onChange={(e) => e.target.value && setOccurredOn(e.target.value)} aria-label={T.pickDate} />
         </label>
       </div>
+
+      {!entry && type !== 'transfer' && (
+        <>
+          <div className="pick-label">{T.repeat}</div>
+          <Chips label={T.repeat} value={repeat} onChange={setRepeat} options={[{ id: 'never', label: T.repeatNever }, ...everyOptions()]} />
+          {repeat !== 'never' && <p className="hint">{T.repeatHint}</p>}
+        </>
+      )}
 
       <Field label={T.note}>
         <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} placeholder={type === 'transfer' ? T.notePlaceholderTransfer : T.notePlaceholder} />

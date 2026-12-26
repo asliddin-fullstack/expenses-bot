@@ -1,4 +1,4 @@
-import type { Account, Category, Transaction, User } from '../../shared/types';
+import type { Account, Category, Recurring, Transaction, User } from '../../shared/types';
 import type { Ledger, NewTransaction, Store, TxQuery } from './repo';
 
 type Owned<T> = T & { userId: number };
@@ -23,6 +23,7 @@ export class MemoryStore implements Store {
   accounts: Owned<Account>[] = [];
   categories: Owned<Category>[] = [];
   transactions: Owned<Transaction>[] = [];
+  recurring: Owned<Recurring>[] = [];
   rates = new Map<string, number>();
 
   async getUser(userId: number) {
@@ -49,6 +50,7 @@ export class MemoryStore implements Store {
     this.accounts = this.accounts.filter((x) => x.userId !== userId);
     this.categories = this.categories.filter((x) => x.userId !== userId);
     this.transactions = this.transactions.filter((x) => x.userId !== userId);
+    this.recurring = this.recurring.filter((x) => x.userId !== userId);
   }
 
   ledger(userId: number): Ledger {
@@ -76,6 +78,22 @@ export class MemoryStore implements Store {
         if (!s.accounts.some((x) => x.id === accountId && x.userId === userId)) throw new Error('account not found');
         s.transactions = s.transactions.filter((t) => t.userId !== userId || (t.accountId !== accountId && t.toAccountId !== accountId));
         s.accounts = s.accounts.filter((x) => !(x.id === accountId && x.userId === userId));
+        s.recurring = s.recurring.filter((r) => r.userId !== userId || r.accountId !== accountId);
+      },
+      async listRecurring() {
+        return mine(s.recurring).sort((a, b) => a.nextOn.localeCompare(b.nextOn)).map(strip<Recurring>);
+      },
+      async saveRecurring(r) {
+        const existing = s.recurring.find((x) => x.id === r.id && x.userId === userId);
+        if (r.id && !existing) throw new Error('recurring not found');
+        if (existing) return strip<Recurring>(Object.assign(existing, r));
+        const row = { ...r, id: id(), userId };
+        s.recurring.push(row);
+        return strip<Recurring>(row);
+      },
+      async deleteRecurring(ruleId) {
+        if (!s.recurring.some((x) => x.id === ruleId && x.userId === userId)) throw new Error('recurring not found');
+        s.recurring = s.recurring.filter((x) => !(x.id === ruleId && x.userId === userId));
       },
       async listCategories() {
         return mine(s.categories).sort((a, b) => a.sort - b.sort).map(strip<Category>);

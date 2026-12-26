@@ -54,6 +54,21 @@ describe.each<[string, () => Store]>([
     await expect(b.deleteAccount(card.id)).rejects.toThrow(/not found/);
   });
 
+  it('keeps each user\u2019s repeating entries, and drops them with their account', async () => {
+    const { a, b } = await withUsers(makeStore());
+    const [cash, card] = await a.listAccounts();
+    const rule = { type: 'expense' as const, amount: 50000, accountId: cash.id, categoryId: null, description: 'Netflix', every: 'month' as const, startOn: '2026-12-05', nextOn: '2027-01-05' };
+    const saved = await a.saveRecurring(rule);
+    await a.saveRecurring({ ...rule, accountId: card.id, description: 'Gym' });
+    expect(await b.listRecurring()).toEqual([]);
+    expect(await a.saveRecurring({ ...saved, nextOn: '2027-02-05' })).toMatchObject({ id: saved.id, nextOn: '2027-02-05' });
+    await expect(b.deleteRecurring(saved.id)).rejects.toThrow(/not found/);
+    await a.deleteAccount(card.id);
+    expect((await a.listRecurring()).map((r) => r.description)).toEqual(['Netflix']);
+    await a.deleteRecurring(saved.id);
+    expect(await a.listRecurring()).toEqual([]);
+  });
+
   it('updates a user', async () => {
     const store = makeStore();
     await store.createUser(A, SEED_ACCOUNTS, SEED_CATEGORIES);

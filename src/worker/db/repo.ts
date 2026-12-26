@@ -1,3 +1,4 @@
+import type { Recurring } from '../../shared/types';
 import type { Account, Category, Transaction, TxType, User } from '../../shared/types';
 
 export type NewTransaction = Omit<Transaction, 'id' | 'createdAt' | 'deletedAt'>;
@@ -17,8 +18,13 @@ export interface Ledger {
   listAccounts(): Promise<Account[]>;
   /** Setting isDefault clears it on every other account of this user. */
   saveAccount(a: Omit<Account, 'id'> & { id?: string }): Promise<Account>;
-  /** Deletes the account and every entry from or to it, deleted ones included. Throws when it isn't this user's. */
+  /** Deletes the account, its repeating entries, and every entry from or to it, deleted ones included. Throws when it isn't this user's. */
   deleteAccount(id: string): Promise<void>;
+  /** Ordered by next date. */
+  listRecurring(): Promise<Recurring[]>;
+  saveRecurring(r: Omit<Recurring, 'id'> & { id?: string }): Promise<Recurring>;
+  /** Entries it already made stay. Throws when it isn't this user's. */
+  deleteRecurring(id: string): Promise<void>;
   listCategories(): Promise<Category[]>;
   saveCategory(c: Omit<Category, 'id'> & { id?: string }): Promise<Category>;
   /** Includes soft-deleted entries; callers decide. */

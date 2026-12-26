@@ -90,7 +90,7 @@ function App({ user, books, reload, onErased, onLanguage, startTab = 'home' }: {
             }}
           />
         )}
-        {tab === 'more' && <More categories={books.categories} onChanged={reload} onErased={onErased} onLanguage={onLanguage} />}
+        {tab === 'more' && <More books={books} version={version} onChanged={reload} onErased={onErased} onLanguage={onLanguage} onRepeatChanged={(stopped) => { refresh(); show({ text: stopped ? T.stopped : T.saved }); }} />}
       </main>
       {toast && <Toast toast={toast} onDone={() => setToast(null)} />}
       <nav className="tabs" aria-label={T.sections}>

@@ -232,3 +232,20 @@ input, .hero-number { font-variant-numeric: normal; }
 
 /* while Home loads: the month card's shape, in its colour */
 .home-skeleton { height: 290px; margin-top: 16px; border-radius: 26px; background: linear-gradient(90deg, var(--hero), color-mix(in srgb, var(--hero) 80%, #fff), var(--hero)); background-size: 200% 100%; opacity: 0.55; }
+
+/* polish: a warmer greeting, a card with depth, calmer amounts */
+.hello { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 400; }
+.hello > span:last-child { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.hello b { font-weight: 700; font-size: 1.0625rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hello small { color: var(--muted); font-size: 0.8125rem; }
+.avatar { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: var(--hero); color: #fff; font-family: var(--display); font-weight: 700; font-size: 1rem; }
+.hero {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.18), transparent 55%),
+    linear-gradient(160deg, var(--hero), color-mix(in srgb, var(--hero) 74%, #000));
+  box-shadow: 0 20px 40px -22px color-mix(in srgb, var(--hero) 80%, transparent);
+}
+.ring-total b { font-family: var(--display); font-weight: 700; font-size: 1.625rem; }
+.ring-total span { font-size: 0.8125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+/* spending is normal: only money coming in gets a colour */
+.amt.out { color: var(--text); }

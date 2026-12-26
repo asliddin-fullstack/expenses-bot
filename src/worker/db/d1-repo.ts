@@ -1,4 +1,4 @@
-import type { Account, Category, Transaction, User } from '../../shared/types';
+import type { Account, Category, Recurring, Transaction, User } from '../../shared/types';
 import type { Ledger, NewTransaction, Store, TxQuery } from './repo';
 
 type Row = Record<string, unknown>;
@@ -25,7 +25,7 @@ function fromRow<T>(row: Row): T {
 let last = 0;
 const stamp = () => new Date((last = Math.max(Date.now(), last + 1))).toISOString();
 const ORDER = 'order by occurred_on desc, created_at desc, id';
-const OWNED_TABLES = ['transactions', 'accounts', 'categories'];
+const OWNED_TABLES = ['transactions', 'recurring', 'accounts', 'categories'];
 
 /** Production Store on Cloudflare D1. Every ledger statement filters on user_id. */
 export class D1Store implements Store {
@@ -107,8 +107,23 @@ export class D1Store implements Store {
         if (!(await db.prepare('select 1 from accounts where id = ? and user_id = ?').bind(id, userId).first())) throw new Error('account not found');
         await db.batch([
           db.prepare('delete from transactions where user_id = ? and (account_id = ? or to_account_id = ?)').bind(userId, id, id),
+          db.prepare('delete from recurring where user_id = ? and account_id = ?').bind(userId, id),
           db.prepare('delete from accounts where id = ? and user_id = ?').bind(id, userId),
         ]);
+      },
+      async listRecurring() {
+        const { results } = await db.prepare('select * from recurring where user_id = ? order by next_on, rowid').bind(userId).all<Row>();
+        return results.map((r) => fromRow<Recurring>(r));
+      },
+      async saveRecurring(r) {
+        const id = r.id ?? crypto.randomUUID();
+        if (r.id) await update('recurring', id, r).catch(() => { throw new Error('recurring not found'); });
+        else await insert('recurring', toRow({ ...r, id, userId })).run();
+        return one<Recurring>('recurring', id);
+      },
+      async deleteRecurring(id) {
+        const res = await db.prepare('delete from recurring where id = ? and user_id = ?').bind(id, userId).run();
+        if (!res.meta.changes) throw new Error('recurring not found');
       },
       async listCategories() {
         const { results } = await db.prepare('select * from categories where user_id = ? order by sort, rowid').bind(userId).all<Row>();

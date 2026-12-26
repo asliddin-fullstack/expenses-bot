@@ -55,3 +55,18 @@ export interface Transaction {
   deletedAt: string | null;
   createdAt: string;
 }
+
+/** A repeating expense or income. Every due date up to today becomes an ordinary entry. */
+export interface Recurring {
+  id: string;
+  type: 'expense' | 'income';
+  amount: number;
+  accountId: string;
+  categoryId: string | null;
+  description: string;
+  every: import('./recurring').Every;
+  /** The first date; month and year steps keep its day of the month. */
+  startOn: string;
+  /** The next date not yet turned into an entry. */
+  nextOn: string;
+}
