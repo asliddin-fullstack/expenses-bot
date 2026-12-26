@@ -261,3 +261,11 @@ input, .hero-number { font-variant-numeric: normal; }
 
 /* the greeting stays on one line; only a very long name is shortened */
 .hello b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Accounts: everything together, in the month card's colour */
+.total-card { margin-top: 16px; padding: 18px 20px; border-radius: 22px; color: #fff; display: flex; flex-direction: column; gap: 4px;
+  background: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.18), transparent 55%), linear-gradient(160deg, var(--hero), color-mix(in srgb, var(--hero) 74%, #000)); }
+.total-card span { opacity: 0.85; font-size: 0.875rem; }
+.total-card b { font-family: var(--display); font-weight: 700; font-size: 1.75rem; line-height: 1.15; }
+.total-card b small { font-family: inherit; font-size: 0.875rem; font-weight: 500; margin-left: 6px; opacity: 0.85; }
+.total-card p { margin: 2px 0 0; font-size: 0.875rem; opacity: 0.9; }

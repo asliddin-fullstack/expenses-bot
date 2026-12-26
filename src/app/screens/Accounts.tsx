@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Account, AccountKind, Currency } from '../../shared/types';
 import { parseNumberInput } from '../../shared/number';
-import { api, groupDigits, money, today } from '../api';
+import { api, groupDigits, money, today, plain, thisMonth } from '../api';
 import { Icon } from '../icons';
 import { T } from '../i18n';
 import { useLoad } from '../cache';
@@ -99,11 +99,20 @@ function AccountSheet({ account, entries, onClose, onSaved }: { account: Account
 export function Accounts({ version, onChanged }: { version: number; onChanged: () => void }) {
   const { data: list, error } = useLoad('accounts', () => api.accounts(), version);
   const [editing, setEditing] = useState<Account | 'new' | null>(null);
+  // Home already loaded this month's overview, so the total usually shows at once.
+  const { data: total } = useLoad(`overview:${thisMonth()}`, () => api.overview(thisMonth()), version);
 
   return (
     <>
       <div className="top"><h1>{T.accounts}</h1></div>
       <p className="lede">{T.accountsLede}</p>
+      {total && (
+        <section className="total-card" aria-label={T.netWorth}>
+          <span>{T.netWorth}</span>
+          <b>{plain(total.netWorth)}<small>{T.som}</small></b>
+          <p>{T.available}: {money(total.available)}</p>
+        </section>
+      )}
       {error && <p className="error">{T.accountsError} {error}</p>}
       {list &&
         groups().map(({ kind, title }) => {

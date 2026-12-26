@@ -15,7 +15,7 @@ function Comparison({ now, before, month }: { now: number; before: number; month
   return (
     <p className={`compare ${less ? 'good' : 'bad'}`}>
       <Icon name={less ? 'arrow-down' : 'arrow-up'} size={16} />
-      {(less ? T.lessThan : T.moreThan)(Math.abs(pct), last, money(before))}
+      {(less ? T.lessThan : T.moreThan)(Math.abs(pct), last)}
     </p>
   );
 }

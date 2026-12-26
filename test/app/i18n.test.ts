@@ -16,7 +16,7 @@ describe('languages', () => {
   it('uses each language\u2019s month grammar', () => {
     setLanguage('ru');
     expect(T.spentIn(11)).toBe('Потрачено в декабре');
-    expect(T.lessThan(22, 10, 'x')).toBe('На 22% меньше, чем в ноябре (x)');
+    expect(T.lessThan(22, 10)).toBe('На 22% меньше, чем в ноябре');
     expect(monthLabel('2026-12')).toBe('Декабрь 2026');
     expect(dayLabel('2026-12-16')).toBe('Среда, 16 декабря');
     setLanguage('uz');
