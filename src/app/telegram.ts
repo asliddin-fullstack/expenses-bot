@@ -71,7 +71,9 @@ export function useMainButton(text: string, onClick: () => void, opts: { busy?: 
   useEffect(() => {
     if (!mb) return;
     const cb = () => ref.current();
-    mb.setParams({ color: '#e3b341', text_color: '#1a1405' });
+    // Telegram draws this button itself: give it the app's own button colour.
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--gold').trim() || '#1e4fa8';
+    mb.setParams({ color, text_color: '#ffffff' });
     mb.onClick(cb);
     mb.show();
     return () => {

@@ -158,6 +158,8 @@ export function EntrySheet({ entry, books, onClose, onSaved, onDelete }: {
           enterKeyHint="done"
           placeholder="0"
           value={amount}
+          // the number shrinks as it grows, so a long amount always fits
+          style={{ '--n': Math.max(amount.length, 1) } as React.CSSProperties}
           onChange={(e) => setAmount(groupDigits(e.target.value))}
           aria-describedby="amount-currency"
         />

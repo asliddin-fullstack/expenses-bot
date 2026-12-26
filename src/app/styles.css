@@ -269,3 +269,8 @@ input, .hero-number { font-variant-numeric: normal; }
 .total-card b { font-family: var(--display); font-weight: 700; font-size: 1.75rem; line-height: 1.15; }
 .total-card b small { font-family: inherit; font-size: 0.875rem; font-weight: 500; margin-left: 6px; opacity: 0.85; }
 .total-card p { margin: 2px 0 0; font-size: 0.875rem; opacity: 0.9; }
+
+/* amount: sized to the field (about 0.8em per character), at most 3rem */
+.amount-input input { width: calc(var(--n) * 0.82em + 0.2em); max-width: 100%; flex: 0 1 auto; text-align: center;
+  font-size: min(3rem, calc((100vw - 130px) / (var(--n) * 0.82))); }
+.amount-currency { width: auto; }
