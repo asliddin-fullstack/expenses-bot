@@ -238,7 +238,6 @@ input, .hero-number { font-variant-numeric: normal; }
 .hello > span:last-child { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .hello b { font-weight: 700; font-size: 1.0625rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hello small { color: var(--muted); font-size: 0.8125rem; }
-.avatar { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: var(--hero); color: #fff; font-family: var(--display); font-weight: 700; font-size: 1rem; }
 .hero {
   background:
     radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.18), transparent 55%),
@@ -259,3 +258,6 @@ input, .hero-number { font-variant-numeric: normal; }
 /* the ring's centre never breaks "100%" over two lines */
 .ring-total { padding: 0 20px; }
 .ring-total b { font-size: 1.25rem; white-space: nowrap; }
+
+/* the greeting stays on one line; only a very long name is shortened */
+.hello b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

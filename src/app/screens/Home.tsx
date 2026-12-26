@@ -36,7 +36,6 @@ export function Home({ month, setMonth, books, version, name, onOpen, onCategory
     <>
       <div className="top">
         <div className="hello">
-          {name && <span className="avatar" aria-hidden="true">{[...name][0].toUpperCase()}</span>}
           <span><b>{T.hi(name)}</b><small>{shortDate(today())}</small></span>
         </div>
         <MonthSwitcher month={month} setMonth={setMonth} compact />
