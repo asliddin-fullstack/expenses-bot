@@ -4,7 +4,7 @@
 
 **A Telegram Mini App for keeping track of what you earn, spend and save, in so'm and dollars. In English, Russian and Uzbek.**
 
-Open the bot, tap Open app, and add an entry in a few seconds. Anyone can use it, and each person's books are private to them.
+Open [@money_manager_uz_bot](https://t.me/money_manager_uz_bot), tap Open app, and add an entry in a few seconds. Anyone can use it, and each person's books are private to them.
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1-f38020?logo=cloudflare&logoColor=white)
