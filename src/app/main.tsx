@@ -70,6 +70,7 @@ function App({ user, books, reload, onErased, onLanguage, startTab = 'home' }: {
             version={version}
             name={user.firstName}
             onOpen={setEditing}
+            onDelete={remove}
             onCategory={(id) => {
               setCategoryId(id);
               setTab('entries');

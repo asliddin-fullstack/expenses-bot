@@ -20,13 +20,14 @@ function Comparison({ now, before, month }: { now: number; before: number; month
   );
 }
 
-export function Home({ month, setMonth, books, version, name, onOpen, onCategory, onAll }: {
+export function Home({ month, setMonth, books, version, name, onOpen, onDelete, onCategory, onAll }: {
   month: string;
   setMonth: (m: string) => void;
   books: Books;
   version: number;
   name: string;
   onOpen: (t: Transaction) => void;
+  onDelete: (t: Transaction) => void;
   onCategory: (categoryId: string) => void;
   onAll: () => void;
 }) {
@@ -90,7 +91,7 @@ export function Home({ month, setMonth, books, version, name, onOpen, onCategory
                 <button className="link" onClick={onAll}>{T.allEntries}</button>
               </div>
               <ul className="rows">
-                {data.recent.map((t) => <EntryRow key={t.id} t={t} books={books} onOpen={() => onOpen(t)} />)}
+                {data.recent.map((t) => <EntryRow key={t.id} t={t} books={books} onOpen={() => onOpen(t)} onDelete={() => onDelete(t)} />)}
               </ul>
             </section>
           )}
