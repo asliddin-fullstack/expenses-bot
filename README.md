@@ -1,6 +1,6 @@
 <div align="center">
 
-# Expenses & Income
+# Money Manager
 
 **A Telegram Mini App for keeping track of what you earn, spend and save, in so'm and dollars. In English, Russian and Uzbek.**
 

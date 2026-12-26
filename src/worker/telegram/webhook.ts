@@ -5,15 +5,15 @@ export type Send = (chatId: number, text: string, keyboard: WebAppButton[][]) =>
 
 const TEXT: Record<Language, { welcome: (name: string) => string; open: string }> = {
   en: {
-    welcome: (name) => `Hi ${name || 'there'}. Expenses & Income keeps track of what you earn, spend and save, in so'm and dollars. Tap Open app to start. Your entries are private to you.`,
+    welcome: (name) => `Hi ${name || 'there'}. Money Manager keeps track of what you earn, spend and save, in so'm and dollars. Tap Open app to start. Your entries are private to you.`,
     open: 'Open app',
   },
   ru: {
-    welcome: (name) => `Привет, ${name || 'друг'}. «Расходы и доходы» помогает следить за тем, сколько вы зарабатываете, тратите и откладываете, в сумах и долларах. Нажмите «Открыть», чтобы начать. Ваши записи видите только вы.`,
+    welcome: (name) => `Привет, ${name || 'друг'}. «Money Manager» помогает следить за тем, сколько вы зарабатываете, тратите и откладываете, в сумах и долларах. Нажмите «Открыть», чтобы начать. Ваши записи видите только вы.`,
     open: 'Открыть',
   },
   uz: {
-    welcome: (name) => `Salom, ${name || 'doʻstim'}. «Xarajat va daromad» qancha topganingiz, sarflaganingiz va jamgʻarganingizni soʻm va dollarda hisoblab boradi. Boshlash uchun «Ochish» tugmasini bosing. Yozuvlaringizni faqat siz koʻrasiz.`,
+    welcome: (name) => `Salom, ${name || 'doʻstim'}. «Money Manager» qancha topganingiz, sarflaganingiz va jamgʻarganingizni soʻm va dollarda hisoblab boradi. Boshlash uchun «Ochish» tugmasini bosing. Yozuvlaringizni faqat siz koʻrasiz.`,
     open: 'Ochish',
   },
 };

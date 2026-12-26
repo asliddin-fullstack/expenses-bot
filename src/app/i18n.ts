@@ -22,7 +22,7 @@ const en = {
   sections: 'Sections', add: 'Add',
   entryDeleted: 'Entry deleted', undo: 'Undo', added: 'Added', saved: 'Saved',
   openInTelegram: 'Open this in Telegram',
-  runsInTelegram: 'Expenses & Income runs inside Telegram. Open the bot and tap Open app.',
+  runsInTelegram: 'Money Manager runs inside Telegram. Open the bot and tap Open app.',
   couldNotLoad: 'Could not load', tryAgain: 'Try again', loading: 'Loading',
   noConnection: 'No connection. Check your internet and try again.',
   errNameTaken: 'That name is already taken. Choose another one.',

@@ -1,4 +1,4 @@
-// Cloudflare Worker for the Expenses & Income Mini App and its bot.
+// Cloudflare Worker for the Money Manager Mini App and its bot.
 // Secrets (npx wrangler secret put ...): TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET. The database is the D1 binding DB.
 {
   "name": "expenses-bot",
