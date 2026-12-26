@@ -34,9 +34,17 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     throw new ApiError(0, T.noConnection);
   }
   if (res.status === 204) return undefined as T;
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? T.somethingWrong(res.status));
-  return data as T;
+  if (!res.ok) throw new ApiError(res.status, errorMessage(res.status));
+  return (await res.json()) as T;
+}
+
+/** What to tell the person when a call fails. The server's own text is English and meant for logs. */
+export function errorMessage(status: number): string {
+  if (status === 409) return T.errNameTaken;
+  if (status === 429) return T.errLimit;
+  if (status === 404) return T.errGone;
+  if (status === 400) return T.errInvalid;
+  return T.somethingWrong(status);
 }
 
 export const api = {

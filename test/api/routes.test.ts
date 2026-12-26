@@ -176,7 +176,7 @@ describe('limits', () => {
     const res = await call('POST', '/api/transactions', { amount: 1 });
     expect(res.status).toBe(429);
     expect(res.data.error).toMatch(/limit/i);
-  });
+  }, 30_000); // about 560 signed calls; slow machines need more than the default 5 s
 
   it('says so when a name is already taken', async () => {
     const { call } = setup();

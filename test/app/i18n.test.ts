@@ -39,3 +39,15 @@ describe('languages', () => {
     expect(guessLanguage(undefined)).toBe('en');
   });
 });
+
+describe('error messages', () => {
+  it('explains each kind of failure in the chosen language', async () => {
+    const { errorMessage } = await import('../../src/app/api');
+    setLanguage('ru');
+    expect(errorMessage(409)).toBe(DICTS.ru.errNameTaken);
+    expect(errorMessage(429)).toBe(DICTS.ru.errLimit);
+    expect(errorMessage(404)).toBe(DICTS.ru.errGone);
+    expect(errorMessage(400)).toBe(DICTS.ru.errInvalid);
+    expect(errorMessage(503)).toBe(DICTS.ru.somethingWrong(503));
+  });
+});
