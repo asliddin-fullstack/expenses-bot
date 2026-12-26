@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Transaction } from '../../shared/types';
-import { api, money, monthIndex, shiftMonth, type Overview } from '../api';
+import { api, money, monthIndex, plain, shiftMonth, type Overview } from '../api';
 import { T } from '../i18n';
-import { Donut, SLICE_COLORS } from '../charts';
+import { Donut, SLICE_COLORS, TileStar } from '../charts';
 import { Icon } from '../icons';
 import { Empty, EntryRow, MonthSwitcher, type Books } from './common';
 
@@ -48,32 +48,35 @@ export function Home({ month, setMonth, books, version, name, onOpen, onCategory
       {data && (
         <>
           <section className="hero" aria-label={T.spendingThisMonth}>
+            <TileStar />
             <span className="hero-label">{T.spentIn(monthIndex(month))}</span>
-            <span className="hero-number">{money(data.expense)}</span>
+            <span className="hero-number">{plain(data.expense)}<small>{T.som}</small></span>
             <Comparison now={data.expense} before={data.lastMonthExpense} month={month} />
+            <dl className="facts">
+              <div><dt>{T.available}</dt><dd>{money(data.available)}</dd></div>
+              <div><dt>{T.netWorth}</dt><dd>{money(data.netWorth)}</dd></div>
+              <div><dt>{T.earned}</dt><dd>{money(data.income)}</dd></div>
+              <div><dt>{T.putAside}</dt><dd>{money(data.toSavings)}</dd></div>
+            </dl>
           </section>
-
-          <dl className="facts">
-            <div><dt>{T.available}</dt><dd>{money(data.available)}</dd></div>
-            <div><dt>{T.netWorth}</dt><dd>{money(data.netWorth)}</dd></div>
-            <div><dt>{T.earned}</dt><dd className="in">{money(data.income)}</dd></div>
-            <div><dt>{T.putAside}</dt><dd className="move">{money(data.toSavings)}</dd></div>
-          </dl>
 
           <section>
             <h2>{T.whereItWent}</h2>
             {data.byCategory.length === 0 ? (
               <Empty icon="overview" title={T.noSpendingIn(monthIndex(month))}>{T.noSpendingHint}</Empty>
             ) : (
-              <div className="spend">
-                <Donut values={data.byCategory.map((c) => c.amountUzs)} />
+              <div className={data.byCategory.length > 5 ? 'spend stack' : 'spend'}>
+                <div className="ring">
+                  <Donut values={data.byCategory.map((c) => c.amountUzs)} label={data.byCategory.map((c) => `${c.name} ${Math.round((c.amountUzs / data.expense) * 100)}%`).join(', ')} />
+                  <div className="ring-total"><b>{plain(data.expense)}</b><span>{T.som}</span></div>
+                </div>
                 <ul className="legend">
                   {data.byCategory.map((c, i) => (
                     <li key={c.categoryId}>
                       <button onClick={() => onCategory(c.categoryId)}>
                         <i style={{ background: SLICE_COLORS[i % SLICE_COLORS.length] }} />
                         <b>{c.name}</b>
-                        <span>{money(c.amountUzs)}</span>
+                        <span>{plain(c.amountUzs)}</span>
                         <em>{Math.round((c.amountUzs / data.expense) * 100)}%</em>
                       </button>
                     </li>

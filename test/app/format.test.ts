@@ -20,3 +20,11 @@ describe('groupDigits', () => {
     expect(groupDigits('abc')).toBe('');
   });
 });
+
+describe('plain', () => {
+  it('groups the digits of a so\u2019m amount, without the currency', async () => {
+    const { plain } = await import('../../src/app/api');
+    expect(plain(1450000)).toBe('1\u00a0450\u00a0000');
+    expect(plain(-45000.4)).toBe('45\u00a0000');
+  });
+});

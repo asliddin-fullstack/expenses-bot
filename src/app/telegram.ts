@@ -96,6 +96,9 @@ export function applyTheme() {
     const scheme = inTelegram ? webApp!.colorScheme : window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     document.documentElement.dataset.theme = scheme;
     document.documentElement.dataset.telegram = inTelegram ? '1' : '0';
+    const bg = scheme === 'light' ? '#f3f6fb' : '#0b1324';
+    webApp?.setHeaderColor?.(bg);
+    webApp?.setBackgroundColor?.(bg);
   };
   set();
   if (inTelegram) webApp?.onEvent?.('themeChanged', set);

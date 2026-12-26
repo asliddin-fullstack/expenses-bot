@@ -1,4 +1,4 @@
-import { StrictMode, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, StrictMode, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Language, Transaction, User } from '../shared/types';
 import { api, ApiError, thisMonth } from './api';
@@ -92,25 +92,32 @@ function App({ user, books, reload, onErased, onLanguage, startTab = 'home' }: {
         )}
         {tab === 'more' && <More categories={books.categories} onChanged={reload} onErased={onErased} onLanguage={onLanguage} />}
       </main>
-      {canAdd && !editing && (
-        <button
-          className="fab"
-          onClick={() => {
-            haptic.tap();
-            setEditing('new');
-          }}
-        >
-          <Icon name="plus" size={22} /> {T.add}
-        </button>
-      )}
       {toast && <Toast toast={toast} onDone={() => setToast(null)} />}
       <nav className="tabs" aria-label={T.sections}>
         <div>
-          {tabs().map((t) => (
-            <button key={t.id} className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
-              <Icon name={t.icon} />
-              {t.label}
-            </button>
+          {tabs().map((t, i) => (
+            <Fragment key={t.id}>
+              {i === 2 &&
+                (canAdd ? (
+                  <button
+                    className="fab"
+                    aria-label={T.add}
+                    disabled={!!editing}
+                    onClick={() => {
+                      haptic.tap();
+                      setEditing('new');
+                    }}
+                  >
+                    <Icon name="plus" size={26} />
+                  </button>
+                ) : (
+                  <span />
+                ))}
+              <button className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
+                <Icon name={t.icon} />
+                {t.label}
+              </button>
+            </Fragment>
           ))}
         </div>
       </nav>
@@ -243,8 +250,6 @@ webApp?.ready();
 webApp?.expand();
 if (inTelegram) {
   webApp?.disableVerticalSwipes?.();
-  webApp?.setHeaderColor?.('secondary_bg_color');
-  webApp?.setBackgroundColor?.('secondary_bg_color');
 }
 
 createRoot(document.getElementById('root')!).render(

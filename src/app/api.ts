@@ -82,6 +82,12 @@ export function money(n: number, currency: Currency = 'UZS'): string {
   return currency === 'USD' ? `${sign}$${body}` : `${sign}${body}\u00a0${T.som}`;
 }
 /** Groups digits as the user types: "1450000" -> "1 450 000". Keeps a decimal part. */
+/** A so'm amount as grouped digits, no sign or currency: for places that show the currency once.
+ *  Full-width non-breaking spaces, because the display font draws narrow ones almost invisibly. */
+export function plain(n: number): string {
+  return Math.round(Math.abs(n)).toLocaleString('en-US').replace(/,/g, '\u00a0');
+}
+
 export function groupDigits(input: string): string {
   const clean = input.replace(/[^\d.,]/g, '');
   const m = /^(\d*)([.,]\d{0,2})?/.exec(clean)!;

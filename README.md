@@ -9,7 +9,7 @@ Open [@money_manager_uz_bot](https://t.me/money_manager_uz_bot), tap Open app, a
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1-f38020?logo=cloudflare&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-80%20passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-82%20passing-2ea44f)
 ![Cost](https://img.shields.io/badge/runs%20on-free%20plans-555)
 
 <br>
@@ -57,10 +57,10 @@ Open [@money_manager_uz_bot](https://t.me/money_manager_uz_bot), tap Open app, a
 |---|---|
 | Server | One Cloudflare Worker: the Telegram webhook, the Mini App, and its API |
 | Database | Cloudflare D1 (SQLite), reachable only through the Worker's binding. Every row carries its owner's Telegram id. |
-| Mini App | React 19 and Vite, served by the same Worker. Custom SVG icons, Onest font. |
+| Mini App | React 19 and Vite, served by the same Worker. Custom SVG icons, Manrope and Unbounded fonts, a cobalt and turquoise palette from Rishtan ceramics, light and dark. |
 | Bot | Answers private messages with an Open app button. It reads nothing else. |
 | Languages | English, Russian, Uzbek (Latin) in `src/app/i18n.ts`, one typed dictionary per language |
-| Tests | Vitest, 80 tests, no network access |
+| Tests | Vitest, 82 tests, no network access |
 
 ## Quick start
 
@@ -98,7 +98,7 @@ The first version accepted only its owner and read a channel with Claude. Migrat
 Run `npm run build:app`, then `npx wrangler dev --var DEV_FAKE_USER:1` and open `http://localhost:8787`. The API serves sample data from memory and skips the Telegram sign-in check. `DEV_FAKE_USER:new` starts as a first-time user instead. Never set this flag on the deployed Worker.
 
 ```bash
-npm test             # 80 tests
+npm test             # 82 tests
 npm run typecheck
 npm run build:app
 ```
