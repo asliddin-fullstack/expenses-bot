@@ -171,6 +171,13 @@ async function route(req: Request, ctx: Ctx): Promise<Response> {
   const method = req.method;
   const body = async () => (await req.json().catch(() => null)) as Body;
 
+  // Everything the app needs to open, in one round trip: slow mobile links pay for every request.
+  if (resource === 'boot' && method === 'GET' && !id) {
+    const get = async (path: string) => (await route(new Request(new URL(path, url)), ctx)).json();
+    const [me, accounts, categories, overview] = await Promise.all([get('/api/me'), get('/api/accounts'), get('/api/categories'), get('/api/overview')]);
+    return json({ user: (me as { user: unknown }).user, accounts, categories, overview });
+  }
+
   if (resource === 'me') {
     if (method === 'GET' && !id) return json({ user: await deps.store.getUser(userId) });
     if (method === 'POST' && id === 'onboard') {
@@ -211,10 +218,10 @@ async function route(req: Request, ctx: Ctx): Promise<Response> {
   if (resource === 'overview' && method === 'GET' && !id) {
     const month = url.searchParams.get('month') ?? deps.today().slice(0, 7);
     if (!MONTH.test(month)) throw new HttpError(400, 'invalid month');
-    const [accounts, categories, all] = [await ledger.listAccounts(), await ledger.listCategories(), await ledger.listTransactions({})];
+    const [accounts, categories, all, rate] = await Promise.all([ledger.listAccounts(), ledger.listCategories(), ledger.listTransactions({}), deps.rate(deps.today())]);
     const stats = monthStats(all, accounts, month);
     const last = monthStats(all, accounts, prevMonth(month));
-    const { available, netWorth } = totals(accountBalances(accounts, all), await deps.rate(deps.today()));
+    const { available, netWorth } = totals(accountBalances(accounts, all), rate);
     const byCategory = stats.byCategory.map((c) => {
       const cat = categories.find((x) => x.id === c.categoryId);
       return { categoryId: c.categoryId, name: cat?.name ?? 'Other', icon: cat?.icon ?? 'other', amountUzs: c.amountUzs };

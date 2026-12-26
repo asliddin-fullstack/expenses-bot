@@ -2,6 +2,7 @@ import { Fragment, StrictMode, useCallback, useEffect, useRef, useState } from '
 import { createRoot } from 'react-dom/client';
 import type { Language, Transaction, User } from '../shared/types';
 import { api, ApiError, thisMonth } from './api';
+import { forgetAll, remember } from './cache';
 import { guessLanguage, setLanguage, T } from './i18n';
 import { Icon } from './icons';
 import { LanguagePicker } from './screens/LanguagePicker';
@@ -58,7 +59,6 @@ function App({ user, books, reload, onErased, onLanguage, startTab = 'home' }: {
     }
   }
 
-  const canAdd = tab === 'home' || tab === 'entries';
   return (
     <>
       <main className="app">
@@ -98,7 +98,7 @@ function App({ user, books, reload, onErased, onLanguage, startTab = 'home' }: {
           {tabs().map((t, i) => (
             <Fragment key={t.id}>
               {i === 2 &&
-                (canAdd ? (
+                (
                   <button
                     className="fab"
                     aria-label={T.add}
@@ -110,9 +110,7 @@ function App({ user, books, reload, onErased, onLanguage, startTab = 'home' }: {
                   >
                     <Icon name="plus" size={26} />
                   </button>
-                ) : (
-                  <span />
-                ))}
+                )}
               <button className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
                 <Icon name={t.icon} />
                 {t.label}
@@ -157,9 +155,10 @@ function Root() {
 
   const load = useCallback(async () => {
     try {
-      const { user } = await api.me();
+      const { user, accounts, categories, overview } = await api.boot();
       if (user.language) applyLanguage(user.language);
-      const [accounts, categories] = await Promise.all([api.accounts(), api.categories()]);
+      remember('accounts', accounts);
+      remember(`overview:${overview.month}`, overview);
       setUser(user);
       setBooks({ accounts: accounts.map((b) => b.account), categories });
       setProblem(null);
@@ -227,6 +226,7 @@ function Root() {
       startTab={switched ? 'more' : 'home'}
       onLanguage={(l) => {
         api.setLanguage(l).then((res) => {
+          forgetAll(); // starter names change with the language
           applyLanguage(l);
           setSwitched(true);
           setUser(res.user);
@@ -237,6 +237,7 @@ function Root() {
       books={books}
       reload={load}
       onErased={() => {
+        forgetAll();
         setUser(null);
         setBooks(null);
         load();

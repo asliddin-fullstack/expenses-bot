@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Transaction } from '../../shared/types';
 import { api, dayLabel, money } from '../api';
 import { Icon } from '../icons';
 import { T } from '../i18n';
+import { useLoad } from '../cache';
 import { Chips, Empty, EntryRow, MonthSwitcher, type Books } from './common';
 
 const types = () => [
@@ -24,21 +25,8 @@ export function Entries({ month, setMonth, books, version, categoryId, setCatego
 }) {
   const [search, setSearch] = useState('');
   const [type, setType] = useState(categoryId ? 'expense' : '');
-  const [list, setList] = useState<Transaction[] | null>(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let live = true;
-    const t = setTimeout(() => {
-      api.entries({ month, search: search.trim(), type, categoryId })
-        .then((l) => live && setList(l))
-        .catch((e) => live && setError(e.message));
-    }, search ? 250 : 0);
-    return () => {
-      live = false;
-      clearTimeout(t);
-    };
-  }, [month, search, type, categoryId, version]);
+  const q = { month, search: search.trim(), type, categoryId };
+  const { data: list, error } = useLoad(`entries:${JSON.stringify(q)}`, () => api.entries(q), version, search ? 250 : 0);
 
   const days = useMemo(() => {
     const map = new Map<string, Transaction[]>();

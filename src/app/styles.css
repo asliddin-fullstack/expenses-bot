@@ -229,3 +229,6 @@ input, .hero-number { font-variant-numeric: normal; }
 .language + .language { border-top: 1px solid var(--line); }
 .language .tick { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); }
 .language[aria-checked='true'] .tick { border: 7px solid var(--gold); }
+
+/* while Home loads: the month card's shape, in its colour */
+.home-skeleton { height: 290px; margin-top: 16px; border-radius: 26px; background: linear-gradient(90deg, var(--hero), color-mix(in srgb, var(--hero) 80%, #fff), var(--hero)); background-size: 200% 100%; opacity: 0.55; }

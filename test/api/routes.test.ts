@@ -215,3 +215,17 @@ describe('language', () => {
     expect((await call('PATCH', '/api/me', { language: 'de' })).status).toBe(400);
   });
 });
+
+describe('boot', () => {
+  it('returns the user, accounts, categories and this month in one call', async () => {
+    const { call } = setup();
+    const res = await call('GET', '/api/boot');
+    expect(res.status).toBe(200);
+    expect(res.data.user.firstName).toBe('Aziza');
+    expect(res.data.accounts.length).toBe(5);
+    expect(res.data.accounts[0].account.name).toBeTruthy();
+    expect(res.data.categories.length).toBe(15);
+    expect(res.data.overview.month).toBe(TODAY.slice(0, 7));
+    expect(res.data.overview.byCategory).toEqual([]);
+  });
+});

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
 import type { Transaction } from '../../shared/types';
-import { api, money, monthIndex, plain, shiftMonth, type Overview } from '../api';
+import { api, money, monthIndex, plain, shiftMonth } from '../api';
+import { useLoad } from '../cache';
 import { T } from '../i18n';
 import { Donut, SLICE_COLORS, TileStar } from '../charts';
 import { Icon } from '../icons';
@@ -30,12 +30,7 @@ export function Home({ month, setMonth, books, version, name, onOpen, onCategory
   onCategory: (categoryId: string) => void;
   onAll: () => void;
 }) {
-  const [data, setData] = useState<Overview | null>(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    setError('');
-    api.overview(month).then(setData).catch((e) => setError(e.message));
-  }, [month, version]);
+  const { data, error } = useLoad(`overview:${month}`, () => api.overview(month), version);
 
   return (
     <>
@@ -44,7 +39,7 @@ export function Home({ month, setMonth, books, version, name, onOpen, onCategory
         <MonthSwitcher month={month} setMonth={setMonth} />
       </div>
       {error && <p className="error">{T.overviewError} {error}</p>}
-      {!data && !error && <div className="skeleton" aria-label={T.loading} />}
+      {!data && !error && <div className="skeleton home-skeleton" aria-label={T.loading} />}
       {data && (
         <>
           <section className="hero" aria-label={T.spendingThisMonth}>

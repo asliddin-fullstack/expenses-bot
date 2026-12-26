@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Account, AccountKind, Currency } from '../../shared/types';
-import type { AccountBalance } from '../../worker/balances';
 import { parseNumberInput } from '../../shared/number';
 import { api, groupDigits, money, today } from '../api';
 import { Icon } from '../icons';
 import { T } from '../i18n';
+import { useLoad } from '../cache';
 import { Field, Segmented, Sheet } from './common';
 
 const kinds = (): { id: AccountKind; label: string }[] => [
@@ -78,12 +78,8 @@ function AccountSheet({ account, onClose, onSaved }: { account: Account | null; 
 }
 
 export function Accounts({ version, onChanged }: { version: number; onChanged: () => void }) {
-  const [list, setList] = useState<AccountBalance[] | null>(null);
+  const { data: list, error } = useLoad('accounts', () => api.accounts(), version);
   const [editing, setEditing] = useState<Account | 'new' | null>(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    api.accounts().then(setList).catch((e) => setError(e.message));
-  }, [version]);
 
   return (
     <>

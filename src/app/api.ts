@@ -49,6 +49,7 @@ export function errorMessage(status: number): string {
 
 export const api = {
   me: () => request<{ user: User }>('GET', '/api/me'),
+  boot: () => request<{ user: User; accounts: AccountBalance[]; categories: Category[]; overview: Overview }>('GET', '/api/boot'),
   onboard: (balances: { accountId: string; amount: number }[]) => request<{ user: User }>('POST', '/api/me/onboard', { balances }),
   setLanguage: (language: Language) => request<{ user: User }>('PATCH', '/api/me', { language }),
   eraseMe: () => request<void>('DELETE', '/api/me'),
