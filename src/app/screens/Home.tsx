@@ -39,7 +39,7 @@ export function Home({ month, setMonth, books, version, name, onOpen, onCategory
           {name && <span className="avatar" aria-hidden="true">{[...name][0].toUpperCase()}</span>}
           <span><b>{T.hi(name)}</b><small>{shortDate(today())}</small></span>
         </div>
-        <MonthSwitcher month={month} setMonth={setMonth} />
+        <MonthSwitcher month={month} setMonth={setMonth} compact />
       </div>
       {error && <p className="error">{T.overviewError} {error}</p>}
       {!data && !error && <div className="skeleton home-skeleton" aria-label={T.loading} />}

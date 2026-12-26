@@ -10,14 +10,15 @@ export interface Books {
   categories: Category[];
 }
 
-export function MonthSwitcher({ month, setMonth }: { month: string; setMonth: (m: string) => void }) {
+/** compact: a short month name ("Dec 2026"), for headers that share the row with something else. */
+export function MonthSwitcher({ month, setMonth, compact }: { month: string; setMonth: (m: string) => void; compact?: boolean }) {
   const atNow = month >= thisMonth();
   return (
-    <div className="month" role="group" aria-label={T.month}>
+    <div className={`month${compact ? ' compact' : ''}`} role="group" aria-label={T.month}>
       <button className="icon-btn" aria-label={T.prevMonth} onClick={() => { haptic.tap(); setMonth(shiftMonth(month, -1)); }}>
         <Icon name="chevron-left" />
       </button>
-      <span className="month-name">{monthLabel(month)}</span>
+      <span className="month-name" aria-label={monthLabel(month)}>{compact ? T.monthShort(Number(month.slice(5)) - 1, month.slice(0, 4)) : monthLabel(month)}</span>
       <button className="icon-btn" aria-label={T.nextMonth} disabled={atNow} onClick={() => { haptic.tap(); setMonth(shiftMonth(month, 1)); }}>
         <Icon name="chevron-right" />
       </button>

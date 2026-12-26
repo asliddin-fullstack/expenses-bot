@@ -249,3 +249,13 @@ input, .hero-number { font-variant-numeric: normal; }
 .ring-total span { font-size: 0.8125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 /* spending is normal: only money coming in gets a colour */
 .amt.out { color: var(--text); }
+
+/* Home header: a compact month switcher leaves the name room; a long name wraps instead of being cut */
+.hello { flex: 1; }
+.hello b { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.month.compact { gap: 4px; flex: none; }
+.month.compact .icon-btn { width: 36px; height: 36px; border-radius: 12px; }
+.month.compact .month-name { min-width: 0; white-space: nowrap; font-size: 0.875rem; }
+/* the ring's centre never breaks "100%" over two lines */
+.ring-total { padding: 0 20px; }
+.ring-total b { font-size: 1.25rem; white-space: nowrap; }
