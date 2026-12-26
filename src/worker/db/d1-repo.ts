@@ -103,6 +103,13 @@ export class D1Store implements Store {
         } else await db.batch([...clear, insert('accounts', toRow({ ...a, id, userId }))]);
         return one<Account>('accounts', id);
       },
+      async deleteAccount(id) {
+        if (!(await db.prepare('select 1 from accounts where id = ? and user_id = ?').bind(id, userId).first())) throw new Error('account not found');
+        await db.batch([
+          db.prepare('delete from transactions where user_id = ? and (account_id = ? or to_account_id = ?)').bind(userId, id, id),
+          db.prepare('delete from accounts where id = ? and user_id = ?').bind(id, userId),
+        ]);
+      },
       async listCategories() {
         const { results } = await db.prepare('select * from categories where user_id = ? order by sort, rowid').bind(userId).all<Row>();
         return results.map((r) => fromRow<Category>(r));

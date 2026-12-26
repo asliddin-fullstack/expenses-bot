@@ -69,6 +69,7 @@ export const api = {
   accounts: () => request<AccountBalance[]>('GET', '/api/accounts'),
   createAccount: (a: Partial<Account>) => request<Account>('POST', '/api/accounts', a),
   updateAccount: (id: string, a: Partial<Account>) => request<Account>('PATCH', `/api/accounts/${id}`, a),
+  deleteAccount: (id: string) => request<void>('DELETE', `/api/accounts/${id}`),
   categories: () => request<Category[]>('GET', '/api/categories'),
   createCategory: (c: Partial<Category>) => request<Category>('POST', '/api/categories', c),
   updateCategory: (id: string, c: Partial<Category>) => request<Category>('PATCH', `/api/categories/${id}`, c),

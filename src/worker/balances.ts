@@ -8,6 +8,8 @@ export interface AccountBalance {
   value: number;
   /** currentValue - balance for investment accounts with a current value, else null */
   gain: number | null;
+  /** Entries from or to this account; deleting the account deletes them too. */
+  entries: number;
 }
 
 const counts = (t: Transaction) => !t.deletedAt;
@@ -41,6 +43,7 @@ export function accountBalances(accounts: Account[], txs: Transaction[]): Accoun
       balance,
       value: hasValue ? account.currentValue! : balance,
       gain: hasValue ? round(account.currentValue! - balance, account.currency) : null,
+      entries: txs.filter((t) => !t.deletedAt && (t.accountId === account.id || t.toAccountId === account.id)).length,
     };
   });
 }

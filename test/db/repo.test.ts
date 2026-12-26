@@ -34,6 +34,26 @@ describe.each<[string, () => Store]>([
     expect(cats[0].name).toBe('Food');
   });
 
+  it('deletes an account with every entry that touches it, and nothing of another user', async () => {
+    const { a, b } = await withUsers(makeStore());
+    const [cash, card] = await a.listAccounts();
+    const keep = await a.insertTransaction(tx({ accountId: card.id }));
+    await a.insertTransaction(tx({ accountId: cash.id }));
+    const gone = await a.insertTransaction(tx({ accountId: cash.id }));
+    await a.setDeleted(gone.id, true);
+    await a.insertTransaction(tx({ type: 'transfer', accountId: card.id, toAccountId: cash.id, toAmount: 1000, toCurrency: 'UZS' }));
+    const [bCash] = await b.listAccounts();
+    await b.insertTransaction(tx({ accountId: bCash.id }));
+
+    await a.deleteAccount(cash.id);
+    expect((await a.listAccounts()).map((x) => x.name)).toEqual(['Card', 'Dollars', 'Savings', 'Investments']);
+    expect((await a.listTransactions({})).map((t) => t.id)).toEqual([keep.id]);
+    expect(await a.getTransaction(gone.id)).toBeNull();
+    expect(await b.listAccounts()).toHaveLength(5);
+    expect(await b.listTransactions({})).toHaveLength(1);
+    await expect(b.deleteAccount(card.id)).rejects.toThrow(/not found/);
+  });
+
   it('updates a user', async () => {
     const store = makeStore();
     await store.createUser(A, SEED_ACCOUNTS, SEED_CATEGORIES);

@@ -285,6 +285,15 @@ async function route(req: Request, ctx: Ctx): Promise<Response> {
       const fields = pick<Account>(await body(), ACCOUNT_RULES);
       return json(await saving(() => ledger.saveAccount({ ...existing, ...fields, id })));
     }
+    if (method === 'DELETE' && id) {
+      const existing = (await ledger.listAccounts()).find((a) => a.id === id);
+      if (!existing) throw new HttpError(404, 'not found');
+      await ledger.deleteAccount(id);
+      // New entries start from the "chosen first" account, so another one takes that role.
+      const [next] = await ledger.listAccounts();
+      if (existing.isDefault && next) await ledger.saveAccount({ ...next, isDefault: true });
+      return new Response(null, { status: 204 });
+    }
   }
 
   if (resource === 'categories') {

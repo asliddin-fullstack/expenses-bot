@@ -13,6 +13,9 @@ const UZ_W = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'j
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const low = (s: string) => s.toLowerCase();
 
+/** Russian plural forms: 1 запись, 2 записи, 5 записей. */
+const ruPlural = (n: number, one: string, few: string, many: string) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
+
 const en = {
   languageName: 'English',
   chooseLanguage: 'Choose your language',
@@ -66,6 +69,8 @@ const en = {
   notePlaceholderTransfer: 'For example, monthly saving', notePlaceholder: 'For example, lunch with Bekzod',
   kindSpending: 'Cash or card', kindSavings: 'Savings', kindInvestment: 'Investment',
   groupSpending: 'Cash and cards', groupSavings: 'Savings', groupInvestment: 'Investments',
+  deleteAccount: 'Delete account',
+  deleteAccountConfirm: (name: string, n: number) => (n ? `Delete "${name}" and its ${n} ${n === 1 ? 'entry' : 'entries'}? This cannot be undone.` : `Delete "${name}"?`),
   accountNameNeeded: 'Give the account a name.', balancesNumbers: 'Balances must be numbers.',
   editAccount: 'Edit account', newAccount: 'New account', addAccount: 'Add account',
   name: 'Name', accountPlaceholder: 'For example, Humo card', kind: 'Kind', currency: 'Currency', soms: 'So\u2019m', dollars: 'Dollars',
@@ -143,6 +148,8 @@ const ru: Dict = {
   notePlaceholderTransfer: 'Например, ежемесячные накопления', notePlaceholder: 'Например, обед с Бекзодом',
   kindSpending: 'Наличные или карта', kindSavings: 'Накопления', kindInvestment: 'Инвестиции',
   groupSpending: 'Наличные и карты', groupSavings: 'Накопления', groupInvestment: 'Инвестиции',
+  deleteAccount: 'Удалить счёт',
+  deleteAccountConfirm: (name, n) => (n ? `Удалить «${name}» и ${n} ${ruPlural(n, 'запись', 'записи', 'записей')} в нём? Это нельзя отменить.` : `Удалить «${name}»?`),
   accountNameNeeded: 'Дайте счёту название.', balancesNumbers: 'Баланс должен быть числом.',
   editAccount: 'Изменить счёт', newAccount: 'Новый счёт', addAccount: 'Добавить счёт',
   name: 'Название', accountPlaceholder: 'Например, карта Humo', kind: 'Вид', currency: 'Валюта', soms: 'Сум', dollars: 'Доллар',
@@ -219,6 +226,8 @@ const uz: Dict = {
   notePlaceholderTransfer: 'Masalan, oylik jamgʻarma', notePlaceholder: 'Masalan, Bekzod bilan tushlik',
   kindSpending: 'Naqd yoki karta', kindSavings: 'Jamgʻarma', kindInvestment: 'Investitsiya',
   groupSpending: 'Naqd pul va kartalar', groupSavings: 'Jamgʻarmalar', groupInvestment: 'Investitsiyalar',
+  deleteAccount: 'Hisobni oʻchirish',
+  deleteAccountConfirm: (name, n) => (n ? `«${name}» va undagi ${n} ta yozuv oʻchirilsinmi? Buni qaytarib boʻlmaydi.` : `«${name}» oʻchirilsinmi?`),
   accountNameNeeded: 'Hisobga nom bering.', balancesNumbers: 'Balans son boʻlishi kerak.',
   editAccount: 'Hisobni tahrirlash', newAccount: 'Yangi hisob', addAccount: 'Hisob qoʻshish',
   name: 'Nomi', accountPlaceholder: 'Masalan, Humo karta', kind: 'Turi', currency: 'Valyuta', soms: 'Soʻm', dollars: 'Dollar',

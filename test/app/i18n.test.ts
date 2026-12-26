@@ -51,3 +51,15 @@ describe('error messages', () => {
     expect(errorMessage(503)).toBe(DICTS.ru.somethingWrong(503));
   });
 });
+
+describe('deleting an account', () => {
+  it('counts entries with the right Russian plural', () => {
+    const ru = DICTS.ru.deleteAccountConfirm;
+    expect(ru('Карта', 1)).toContain('1 запись ');
+    expect(ru('Карта', 3)).toContain('3 записи ');
+    expect(ru('Карта', 11)).toContain('11 записей ');
+    expect(ru('Карта', 22)).toContain('22 записи ');
+    expect(ru('Карта', 0)).toBe('Удалить «Карта»?');
+    expect(DICTS.en.deleteAccountConfirm('Card', 1)).toContain('its 1 entry?');
+  });
+});

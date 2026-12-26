@@ -5,6 +5,7 @@ import { api, groupDigits, money, today } from '../api';
 import { Icon } from '../icons';
 import { T } from '../i18n';
 import { useLoad } from '../cache';
+import { confirmAction, haptic } from '../telegram';
 import { Field, Segmented, Sheet } from './common';
 
 const kinds = (): { id: AccountKind; label: string }[] => [
@@ -19,7 +20,7 @@ const groups = (): { kind: AccountKind; title: string }[] => [
 ];
 const num = (s: string) => parseNumberInput(s.replace(/\u202f/g, ''));
 
-function AccountSheet({ account, onClose, onSaved }: { account: Account | null; onClose: () => void; onSaved: () => void }) {
+function AccountSheet({ account, entries, onClose, onSaved }: { account: Account | null; entries: number; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState(account?.name ?? '');
   const [currency, setCurrency] = useState<Currency>(account?.currency ?? 'UZS');
   const [kind, setKind] = useState<AccountKind>(account?.kind ?? 'spending');
@@ -48,6 +49,19 @@ function AccountSheet({ account, onClose, onSaved }: { account: Account | null; 
     }
   }
 
+  async function remove() {
+    if (!account || !(await confirmAction(T.deleteAccountConfirm(account.name, entries)))) return;
+    setBusy(true);
+    try {
+      await api.deleteAccount(account.id);
+      haptic.success();
+      onSaved();
+    } catch (e) {
+      setBusy(false);
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   return (
     <Sheet
       title={account ? T.editAccount : T.newAccount}
@@ -56,6 +70,11 @@ function AccountSheet({ account, onClose, onSaved }: { account: Account | null; 
         <>
           {error && <p className="error" role="alert">{error}</p>}
           <button className="primary" disabled={busy} onClick={save}>{account ? T.saveChanges : T.addAccount}</button>
+          {account && (
+            <button className="danger" disabled={busy} onClick={remove}>
+              <Icon name="delete" size={18} /> {T.deleteAccount}
+            </button>
+          )}
         </>
       }
     >
@@ -115,7 +134,7 @@ export function Accounts({ version, onChanged }: { version: number; onChanged: (
           );
         })}
       <button className="add" onClick={() => setEditing('new')}><Icon name="plus" size={18} /> {T.addAnAccount}</button>
-      {editing && <AccountSheet account={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); onChanged(); }} />}
+      {editing && <AccountSheet account={editing === 'new' ? null : editing} entries={editing === 'new' ? 0 : list?.find((b) => b.account.id === editing.id)?.entries ?? 0} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); onChanged(); }} />}
     </>
   );
 }

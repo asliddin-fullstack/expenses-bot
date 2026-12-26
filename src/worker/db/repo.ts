@@ -17,6 +17,8 @@ export interface Ledger {
   listAccounts(): Promise<Account[]>;
   /** Setting isDefault clears it on every other account of this user. */
   saveAccount(a: Omit<Account, 'id'> & { id?: string }): Promise<Account>;
+  /** Deletes the account and every entry from or to it, deleted ones included. Throws when it isn't this user's. */
+  deleteAccount(id: string): Promise<void>;
   listCategories(): Promise<Category[]>;
   saveCategory(c: Omit<Category, 'id'> & { id?: string }): Promise<Category>;
   /** Includes soft-deleted entries; callers decide. */

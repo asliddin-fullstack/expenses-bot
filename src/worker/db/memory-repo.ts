@@ -72,6 +72,11 @@ export class MemoryStore implements Store {
         s.accounts.push(row);
         return strip<Account>(row);
       },
+      async deleteAccount(accountId) {
+        if (!s.accounts.some((x) => x.id === accountId && x.userId === userId)) throw new Error('account not found');
+        s.transactions = s.transactions.filter((t) => t.userId !== userId || (t.accountId !== accountId && t.toAccountId !== accountId));
+        s.accounts = s.accounts.filter((x) => !(x.id === accountId && x.userId === userId));
+      },
       async listCategories() {
         return mine(s.categories).sort((a, b) => a.sort - b.sort).map(strip<Category>);
       },

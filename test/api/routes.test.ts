@@ -229,3 +229,19 @@ describe('boot', () => {
     expect(res.data.overview.byCategory).toEqual([]);
   });
 });
+
+describe('deleting an account', () => {
+  it('removes it and its entries, moves "chosen first" to another account, and counts entries per account', async () => {
+    const { call, account } = setup();
+    const cash = await account('Cash');
+    await call('POST', '/api/transactions', { amount: 5000, accountId: cash.id });
+    const before = (await call('GET', '/api/accounts')).data;
+    expect(before.find((b: { account: { name: string } }) => b.account.name === 'Cash').entries).toBe(1);
+    expect((await call('DELETE', `/api/accounts/${cash.id}`)).status).toBe(204);
+    const after = (await call('GET', '/api/accounts')).data;
+    expect(after.map((b: { account: { name: string } }) => b.account.name)).not.toContain('Cash');
+    expect(after.filter((b: { account: { isDefault: boolean } }) => b.account.isDefault)).toHaveLength(1);
+    expect((await call('GET', '/api/transactions')).data).toEqual([]);
+    expect((await call('DELETE', `/api/accounts/${cash.id}`)).status).toBe(404);
+  });
+});
